@@ -1,5 +1,5 @@
 /* =====================================================================
-   QUIRK RUSH v0.2.0 · REGLAS DEL JUEGO
+   QUIRK RUSH · REGLAS DEL JUEGO
    Aquí vive todo lo que se puede equilibrar: mentores, dones, módulos,
    enemigos, salas, jefe y mejoras permanentes. No toca el DOM.
    Ayudas heredadas: Rt = achatamiento isométrico, St = distancia,
@@ -229,7 +229,7 @@ class Run {
     this.room++;
     this.door = door; this.reward = door.reward; this.hard = !!door.hard; this.type = door.type;
     this.stage = "enter"; this.stageTime = 0; this.roomTime = 0; this.fade = 1;
-    this.enemies = []; this.shots = []; this.tells = []; this.zones = []; this.timers = []; this.doors = []; this.pickup = null; this.props = [];
+    this.enemies = []; this.shots = []; this.tells = []; this.zones = []; this.timers = []; this.doors = []; this.pickup = null; this.props = []; this.corpse = null;
     this.pack = 0; this.packs = []; this.bossName = ""; this.bossMax = 1; this.hazard = 0;
     const h = this.hero;
     Object.assign(h, { x: 320, y: this.room === 1 ? 225 : 286, invuln: .6, dashing: 0, attack: 0, hurtTime: 0, dashes: h.maxDashes, push: 0 });
@@ -265,7 +265,7 @@ class Run {
         x: at.x, y: at.y, kind: spec.kind, elite: !!spec.elite, boss: !!spec.boss, hp, maxHp: hp,
         armor: spec.elite ? Math.round(hp * .5) : 0, maxArmor: spec.elite ? Math.round(hp * .5) : 0,
         speed: base.speed * (1 + this.room * .02) * (1 + this.threat * .05), radius: base.radius, facing: at.x < this.hero.x ? 1 : -1,
-        attack: 0, moving: false, flash: false, flashTime: 0, wait: spec.kind === "boss" ? .8 : .18, pattern: 0, rush: 0, direction: 0, knockback: 0,
+        attack: 0, moving: false, flash: false, flashTime: 0, wait: spec.kind === "boss" ? 1.5 : .18, pattern: 0, rush: 0, direction: 0, knockback: 0,
         burnT: 0, burnDps: 0, burnTick: 0, chill: 0, frozen: 0, stun: 0, slam: 0, raged: false, summoned: !!spec.summoned
       });
       this.event("spawn", at, base.radius);
@@ -424,11 +424,12 @@ class Run {
     this.tells = this.tells.filter(t => t.progress < 1);
     if (this.hero.hp <= 0) return this.fall();
     if (this.stage === "fight") this.updateFight(dt);
+    else if (this.stage === "finale") { if (this.stageTime > 3.2) this.clearRoom(); }
     else if (this.stage === "loot") this.updateLoot();
     else if (this.stage === "doors") this.updateDoors();
   }
   updateFight(dt) {
-    if (this.type === "boss" && this.pack && this.roomTime > 2 && !this.enemies.some(e => e.kind === "boss")) { this.enemies = []; return this.clearRoom(); }
+    if (this.type === "boss" && this.pack && this.roomTime > 2 && !this.enemies.some(e => e.kind === "boss")) return this.finale();
     if (this.remaining <= 0) return this.clearRoom();
     if (this.pack < this.packs.length && this.enemies.length <= 1 && !this.tells.some(t => t.kind === "spawn")) this.nextPack();
     if (this.hazard && (this.hazard -= dt) <= 0) {
@@ -436,6 +437,14 @@ class Run {
       const at = zt(this.hero, Math.random() * TAU2, Math.random() * 110); Ft(at);
       this.warn("bolt", null, at, 34, 1.05, () => { this.event("zap", at, 34); this.blast(at, 34, 26, { src: "hazard" }); if (St(this.hero, at) < 34) this.hurt(9); });
     }
+  }
+  /** El Titán se desmorona: explosiones en cadena antes de dar la victoria. */
+  finale() {
+    this.stage = "finale"; this.stageTime = 0; this.shots = []; this.tells = []; this.zones = []; this.timers = []; this.hero.invuln = 9; this.slow = .8;
+    for (const e of this.enemies) this.event("death", e, e.radius, 0, e, { foe: e });
+    this.enemies = []; const c = this.corpse;
+    for (let i = 0; i < 9; i++) this.after(.25 + i * .19, () => this.event("boom", { x: c.x + Math.random() * 60 - 30, y: c.y + Math.random() * 16 - 6 }, 34 + i * 2, 0, c, { lift: Math.random() * 50 }));
+    this.after(2.15, () => { this.corpse = null; this.freeze = .1; this.event("collapse", c, 150); });
   }
   updateLoot() {
     const p = this.pickup;
@@ -472,6 +481,8 @@ class Run {
     for (const e of this.enemies) { const d = St(auto ? h : cursor, e); if (d < best && (auto || d < e.radius + 13)) { best = d; angle = At(h, e); } }
     return angle;
   }
+  /** Pose que debe mostrar el dibujo; no cambia las reglas. */
+  act(id, dur, dir = 0) { this.hero.anim = { id, t: 0, dur, dir }; }
   use(key) { if (this.buffer[key] > 0) { this.buffer[key] = 0; return true; } return false; }
   updateHero(dt, input) {
     const h = this.hero;
@@ -481,6 +492,7 @@ class Run {
     this.comboTime = Math.max(0, this.comboTime - dt); if (!this.comboTime) this.combo = 0;
     h.invuln = Math.max(0, h.invuln - dt); h.hurtTime = Math.max(0, h.hurtTime - dt); h.flash = h.hurtTime > 0;
     h.attack = Math.max(0, h.attack - dt / .17); h.sinceDash += dt;
+    if (h.anim && (h.anim.t += dt) >= h.anim.dur) h.anim = null;
     const moveDir = Math.atan2(input.my / Rt, input.mx), aim = this.aim(input);
     h.moving = input.mx !== 0 || input.my !== 0;
     if (this.buffer.dash > 0 && h.dashes > 0 && !this.dashGap) { this.buffer.dash = 0; this.dash(h.moving ? moveDir : aim); }
@@ -503,7 +515,7 @@ class Run {
   dash(dir) {
     const h = this.hero;
     if (h.dashes === h.maxDashes) h.cd.dash = h.maxCd.dash;
-    h.dashes--; this.dashGap = .2; this.dashDir = dir; h.dashing = .14; h.sinceDash = 0; h.push = 0; h.invuln = Math.max(h.invuln, .26);
+    h.dashes--; this.dashGap = .2; this.dashDir = dir; h.anim = null; h.dashing = .14; h.sinceDash = 0; h.push = 0; h.invuln = Math.max(h.invuln, .26);
     const from = { x: h.x, y: h.y }, to = zt(h, dir, 84); Ft(to);
     this.event("dash", h, 0, 0, to);
     if (this.has("centella_dash")) { this.event("zap", from, 46); this.blast(from, 46, this.val("centella_dash"), { src: "dash" }); }
@@ -519,12 +531,13 @@ class Run {
   }
   attackMul() { return 1 + this.val("nevada_attack") / 100 + this.val("contrapeso_attack") / 100; }
   swing(aim) {
-    const h = this.hero, dashHit = h.sinceDash < .26, s = SWINGS[dashHit ? 3 : this.combo], long = this.perks.has("reach");
+    const h = this.hero, dashHit = h.sinceDash < .26, stepId = dashHit ? 3 : this.combo, s = SWINGS[stepId], long = this.perks.has("reach");
     const reach = s.reach * (long ? 1.35 : 1), dmg = s.dmg * (long ? 1.15 : 1) * this.attackMul();
     this.fireCd = s.cd / (this.perks.has("speed") ? 1.4 : 1); this.comboTime = this.fireCd + .4; this.combo = dashHit ? 1 : (this.combo + 1) % 3;
+    this.act(["jab", "cross", "heavy", "lunge"][stepId], s.heavy ? .4 : .27, aim);
     h.attack = 1; h.push = s.lunge ? 300 : s.heavy ? 230 : 150; h.pushDir = aim;
     const near = this.enemies.reduce((m, e) => Math.min(m, St(h, e) - e.radius), 1 / 0); if (near < 26) h.push *= .25;
-    this.event("swing", h, reach, s.heavy ? 1 : 0, zt(h, aim, reach), { half: s.half, side: this.combo % 2 ? 1 : -1 });
+    this.event("swing", h, reach, s.heavy ? 1 : 0, zt(h, aim, reach), { half: s.half, side: stepId === 1 ? -1 : 1, step: stepId });
     const inCone = (p, extra) => { const d = St(h, p); if (d > reach + extra) return false; const diff = Math.abs(Math.atan2(Math.sin(At(h, p) - aim), Math.cos(At(h, p) - aim))); return d < extra + 12 || diff < s.half + extra / Math.max(d, 20) * .6; };
     let landed = false;
     for (const e of [...this.enemies]) if (e.hp > 0 && inCone(e, e.radius)) {
@@ -537,6 +550,7 @@ class Run {
   }
   shoot(aim) {
     const h = this.hero, pierce = this.perks.has("pierce"), dmg = (pierce ? 15.6 : 13) * this.attackMul(), hits = pierce ? 1 / 0 : 1;
+    this.hand = !this.hand; this.act(this.hand ? "shootA" : "shootB", .2, aim);
     h.attack = 1; this.fireCd = .22 / (this.perks.has("speed") ? 1.4 : 1);
     this.bullet("punch", h, aim, 365, 6, dmg, hits);
     if (this.perks.has("split")) for (const a of [-.21, .21]) this.bullet("punch", h, aim + a, 365, 5, dmg / 2, hits);
@@ -544,13 +558,13 @@ class Run {
   }
   special(aim) {
     const h = this.hero, dmg = 54 * (1 + this.val("contrapeso_special") / 100);
-    h.cd.special = h.maxCd.special; h.attack = 1;
+    h.cd.special = h.maxCd.special; h.attack = 1; this.act("cast", .36, aim);
     for (const a of this.perks.has("burst") ? [-.32, 0, .32] : [0]) this.bullet("special", h, aim + a, 385, 15, dmg, 1 / 0);
     this.event("special", h, 15, 0, zt(h, aim, 100));
   }
   pulse() {
     const h = this.hero, r = 102 * (this.perks.has("storm") ? 1.4 : 1) * (this.has("contrapeso_shock") ? 1.25 : 1);
-    h.cd.shock = h.maxCd.shock; h.attack = 1; this.event("shock", h, r);
+    h.cd.shock = h.maxCd.shock; h.attack = 1; this.act("slam", .42); this.event("shock", h, r);
     this.shots = this.shots.filter(s => s.kind !== "enemy" || St(h, s) > r);
     const hit = this.pushAll(h, r, 38, 360, "shock");
     for (const e of hit) {
@@ -560,7 +574,7 @@ class Run {
     }
   }
   ultimate() {
-    const h = this.hero; h.charge = 0; h.attack = 1; h.invuln = Math.max(.7, h.invuln); this.freeze = .09;
+    const h = this.hero; h.charge = 0; h.attack = 1; this.act("ult", .85); h.invuln = Math.max(.7, h.invuln); this.freeze = .09;
     this.event("ult", h, 270); this.shots = this.shots.filter(s => s.kind !== "enemy");
     this.pushAll(h, 270, 190, 340, "ult");
   }
@@ -621,10 +635,10 @@ class Run {
     e.flashTime = src === "burn" ? .03 : .07; e.flash = src !== "burn";
     if (e.armor > 0) {
       const a = Math.min(e.armor, dmg); e.armor -= a; dmg -= a; done += a;
-      this.event("hit", e, e.radius, a, e, { src: "armor" });
+      this.event("hit", e, e.radius, a, e, { src: "armor", foe: e });
       if (e.armor <= 0) { this.event("break", e, e.radius); e.stun = .9; this.cancel(e); this.freeze = Math.max(this.freeze, .06); }
     }
-    if (dmg > 0) { dmg = Math.min(e.hp, dmg); e.hp -= dmg; done += dmg; this.event("hit", e, e.radius, dmg, e, { src }); }
+    if (dmg > 0) { dmg = Math.min(e.hp, dmg); e.hp -= dmg; done += dmg; this.event("hit", e, e.radius, dmg, e, { src, foe: e }); }
     const h = this.hero;
     if (src !== "ult" && src !== "hazard" && h.charge < 100) {
       h.charge = Math.min(100, h.charge + done / 8.5 * (1 + (this.perks.has("charge") ? .6 : 0) + this.val("centella_passive") / 100));
@@ -633,8 +647,9 @@ class Run {
     if (e.hp <= 0) this.defeat(e);
   }
   defeat(e) {
-    this.event("death", e, e.radius); this.kills++; if (!e.summoned) this.remaining--;
+    this.event("death", e, e.radius, 0, e, { foe: e }); this.kills++; if (!e.summoned) this.remaining--;
     const coins = FOES[e.kind].coins * (e.elite ? 2 : 1); if (coins && !e.summoned) { this.credits += coins; this.event("coin", e, 0, coins); }
+    if (e.kind === "boss") this.corpse = { x: e.x, y: e.y, facing: e.facing, foe: e };
     this.freeze = Math.max(this.freeze, e.kind === "boss" ? .25 : e.elite || e.kind === "brute" ? .07 : .025);
     if (this.has("volcan") && e.burnT > 0) { this.event("boom", e, 56); for (const o of this.blast(e, 56, 34, { src: "blast" })) this.burn(o, 8, 2); }
   }

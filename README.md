@@ -2,11 +2,13 @@
 
 Roguelite de acción en pixel art, en español y para el navegador. Avanza por diez salas, elige puertas según su recompensa, combina los dones de cuatro mentores y derrota al Titán. Al caer conservas núcleos para mejorar en la Base.
 
-![Combate en el Distrito Neón](docs/captura.png)
+![Combate en la azotea](docs/accion.gif)
+
+![El Distrito Neón, con lluvia y suelo mojado](docs/captura.png)
 
 ## Jugar
 
-Descarga `Quirk-Rush_v0.2.0.html` y ábrelo en el navegador. Es un solo archivo y funciona sin conexión.
+Descarga `Quirk-Rush_v0.3.0.html` y ábrelo en el navegador. Es un solo archivo y funciona sin conexión.
 
 | Acción | Teclado y ratón |
 | --- | --- |
@@ -24,8 +26,12 @@ En el móvil aparecen una palanca y botones táctiles.
 
 - `src/sim.js`: reglas y equilibrio (mentores, dones, enemigos, salas, jefe y mejoras).
 - `src/art.js`: sprites, retratos e iconos.
-- `src/render.js`: dibujo de la arena y los efectos.
+- `src/rig.js`: esqueleto del héroe, poses, bufanda con física y estirado de los personajes.
+- `src/fx.js`: tajos, explosiones, rayos, partículas, luces y cámara.
+- `src/render.js`: escena; convierte cada evento de las reglas en animación.
+- `src/show.js`: portada viva, retratos que hablan, rótulos y pantallas finales.
 - `src/ui.js`: menús, controles y guardado. `src/extra.css`: estilos nuevos.
+- `Quirk-Rush_v0.2.0.html`: la versión anterior, para comparar.
 - `original/Quirk-Rush_v0.1.0.html`: la primera versión. Aporta la portada, la música, las fuentes y Phaser.
 
 Con Node instalado, desde la carpeta del proyecto:

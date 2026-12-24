@@ -1,5 +1,5 @@
 /* =====================================================================
-   QUIRK RUSH v0.2.0 · ARTE PIXEL
+   QUIRK RUSH · ARTE PIXEL
    Cada letra es un color de la paleta (pi). Un punto es transparente.
    ===================================================================== */
 Object.assign(pi, {
@@ -87,20 +87,28 @@ function drawActor(c, kind, x, y, time, facing, moving, attack, variant) {
 
 /* ---------- Retratos de los mentores (40 × 40) ---------- */
 const portraitCache = {};
-function portrait(id) {
-  if (portraitCache[id]) return portraitCache[id];
+/** `frame`: "" normal, "talk" boca abierta, "blink" ojos cerrados */
+function portrait(id, frame = "") {
+  const key = id + frame; if (portraitCache[key]) return portraitCache[key];
   const canvas = document.createElement("canvas"); canvas.width = canvas.height = 40;
   const c = canvas.getContext("2d");
   const r = (color, x, y, w, h = 1) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
   const rows = (color, y, spans) => spans.forEach((s, i) => { if (s) r(color, s[0], y + i, s[1] - s[0]); });
   const K = "#0d0c22";
-  PORTRAITS[id](r, rows, K);
+  PORTRAITS[id](r, rows, K); if (frame) FACES[id][frame](r, K);
   // contorno automático alrededor de la figura
   const d = c.getImageData(0, 0, 40, 40), solid = (x, y) => x >= 0 && y >= 0 && x < 40 && y < 40 && d.data[(y * 40 + x) * 4 + 3] > 0, edge = [];
   for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) edge.push([x, y]);
   edge.forEach(([x, y]) => r(K, x, y, 1));
-  return portraitCache[id] = canvas.toDataURL();
+  return portraitCache[key] = canvas.toDataURL();
 }
+const FACES = {
+  centella: { talk(r) { r("#5a1c22", 18, 23, 6, 3); r("#fffdf1", 19, 23, 4, 1); }, blink(r) { r("#c9862a", 13, 17, 6, 3); r("#c9862a", 23, 17, 6, 3); r("#fff7a9", 13, 20, 6, 1); r("#fff7a9", 23, 20, 6, 1); } },
+  fogon: { talk(r) { r("#5a1c22", 16, 24, 9, 4); r("#fffdf1", 17, 24, 7, 1); r("#ff5b50", 19, 27, 3, 1); r("#ffdd59", 13, 0, 2, 2); r("#ffdd59", 26, 0, 2, 3); }, blink(r, K) { r("#b5744c", 14, 17, 3, 2); r("#b5744c", 24, 17, 3, 2); r(K, 14, 18, 3, 1); r(K, 24, 18, 3, 1); } },
+  nevada: { talk(r) { r("#fffdf1", 9, 21, 23, 1); r("#d3f3ff", 34, 22, 2, 2); r("#fffdf1", 36, 20, 3, 2); r("#d3f3ff", 37, 17, 2, 2); }, blink(r, K) { r("#f3cdb8", 14, 16, 5, 3); r("#f3cdb8", 23, 16, 5, 3); r(K, 14, 18, 5, 1); r(K, 23, 18, 5, 1); } },
+  contrapeso: { talk(r) { r("#4a2a24", 15, 24, 10, 3); r("#fffdf1", 16, 24, 8, 1); }, blink(r, K) { r("#a36a50", 13, 16, 4, 2); r("#a36a50", 23, 16, 4, 2); r(K, 13, 17, 4, 1); r(K, 23, 17, 4, 1); } },
+  chatarra: { talk(r) { r("#6fe3ff", 14, 20, 12, 4); r("#0c4761", 15, 21, 10, 2); r("#fffdf1", 28, 26, 2, 1); }, blink(r) { r("#0c4761", 13, 14, 3, 5); r("#0c4761", 24, 14, 3, 5); r("#6fe3ff", 12, 16, 5, 1); r("#6fe3ff", 23, 16, 5, 1); } }
+};
 const PORTRAITS = {
   // Abuela tejedora: moño canoso con dos agujas-pararrayos, gafas que brillan y chal mostaza
   centella(r, rows, K) {
