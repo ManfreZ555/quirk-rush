@@ -14,7 +14,7 @@ document.addEventListener("fullscreenchange", () => setTool("full", document.ful
 
 /* ---------- Progreso guardado en este navegador ---------- */
 const SAVE_KEY = "qr.meta";
-const save = { cores: 0, levels: {}, style: "punos", threat: 0, maxThreat: 0, met: [], runs: 0, wins: 0, best: 0, fans: 0, costume: "cenit", duel: false, missions: [], lately: [], done: 0, seen: {}, run: null, opts: { music: 1, sfx: 1, shake: 1, flashes: true, cutins: true, buzz: true, quality: "auto" } };
+const save = { cores: 0, levels: {}, style: "punos", threat: 0, maxThreat: 0, met: [], runs: 0, wins: 0, best: 0, fans: 0, costume: "cenit", ally: "cometa", duel: false, missions: [], lately: [], done: 0, seen: {}, run: null, opts: { music: 1, sfx: 1, shake: 1, flashes: true, cutins: true, buzz: true, quality: "auto" } };
 try {
   const old = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
   if (old && typeof old === "object") {
@@ -23,7 +23,7 @@ try {
     if (old.fans === undefined) save.fans = Math.min(200, save.wins * 45 + save.runs * 6);   // quien ya jugaba no empieza de cero
   }
   if (!old) save.wins = Number(localStorage.getItem("qr.wins")) || 0;   // victorias de la v0.1
-  if (!STYLES[save.style] || save.style === "prisma" && !save.duel) save.style = "punos"; if (!COSTUMES.some(c => c.id === save.costume && save.fans >= c.fans)) save.costume = "cenit"; if (save.run?.v !== 1) save.run = null; for (const k of ["met", "missions", "lately"]) if (!Array.isArray(save[k])) save[k] = [];
+  if (!STYLES[save.style] || save.style === "prisma" && !save.duel) save.style = "punos"; if (!COSTUMES.some(c => c.id === save.costume && save.fans >= c.fans)) save.costume = "cenit"; if (!(save.fans >= ALLIES[save.ally]?.fans)) save.ally = "cometa"; if (save.run?.v !== 1) save.run = null; for (const k of ["met", "missions", "lately"]) if (!Array.isArray(save[k])) save[k] = [];
   save.threat = Math.min(save.threat, save.maxThreat);
 } catch {}
 const volumes = () => { for (const k in Ee) Ee[k].volume = ni[k] * save.opts.sfx; ce.volume = ni.music * save.opts.music * (screen === "offer" ? .46 : 1); if (synth.out) synth.out.gain.value = save.opts.sfx; };
@@ -72,11 +72,11 @@ const synth = {
     }
   }
 };
-const EVENT_SOUND = { swing: "swing", coin: "coin", core: "good", chain: "zap", zap: "zap", ice: "ice", frost: "ice", shatter: "ice", boom: "boom", slam: "slam", quake: "slam", beam: "beam", break: "break", door: "door", pickup: "good", revive: "good", over: "over", overoff: "off", control: "good", strain: "strain", dodge: "ting", counter: "counter", block: "block", guardbreak: "break", guardup: "block", blink: "smoke", rescue: "good", rank: "rank", lance: "ice", spike: "ice", yield: "crowd", ko: "crowd", denied: "no", assist: "door", bubble: "blip" };
+const EVENT_SOUND = { swing: "swing", coin: "coin", core: "good", chain: "zap", zap: "zap", ice: "ice", frost: "ice", shatter: "ice", boom: "boom", slam: "slam", quake: "slam", beam: "beam", break: "break", door: "door", pickup: "good", revive: "good", over: "over", overoff: "off", control: "good", strain: "strain", dodge: "ting", counter: "counter", block: "block", guardbreak: "break", guardup: "block", blink: "smoke", rescue: "good", rank: "rank", lance: "ice", spike: "ice", yield: "crowd", ko: "crowd", denied: "no", assist: "door", bubble: "blip", gale: "smoke", halo: "good", splat: "slam", stasis: "off" };
 const EVENT_SAMPLE = { hit: "impact", hurt: "impact", death: "impact", punch: "punch", dash: "dash", special: "dash", ult: "power", shock: "power", rage: "power", yield: "impact", ko: "impact", control: "power", counter: "impact" };
 
 /* ---------- HUD: cada dato se escribe solo cuando cambia ---------- */
-const SKILLS = [["fire", "power", "Ataque", "Clic izq.", "attack", "X"], ["special", "pierce", "Especial", "Clic der.", "special", "Y"], ["dash", "boots", "Esquivar", "Espacio", "dash", "A"], ["shock", "storm", "Pulso", "Q", "shock", "B"], ["over", "limit", "Límite", "E", "", "LB"], ["ult", "charge", "Definitiva", "R", "", "RT"]];
+const SKILLS = [["fire", "power", "Ataque", "Clic izq.", "attack", "X"], ["special", "pierce", "Especial", "Clic der.", "special", "Y"], ["dash", "boots", "Esquivar", "Espacio", "dash", "A"], ["shock", "storm", "Pulso", "Q", "shock", "B"], ["over", "limit", "Límite", "E", "", "LB"], ["ally", "kite", "Aliado", "F", "", "RB"], ["ult", "charge", "Definitiva", "R", "", "RT"]];
 yt("#skills").innerHTML = SKILLS.map(([id, icon, name, key]) => `<button data-skill="${id}" aria-label="${name}" title="${name} · ${key}">${_t[icon] ? Wt(icon) : `<svg class="icon" data-late="${icon}"></svg>`}<i></i><span></span><small>${isTouch ? name : key}</small></button>`).join("");
 const skillEls = [...document.querySelectorAll("[data-skill]")].map(el => ({ el, shade: el.querySelector("i"), label: el.querySelector("span"), small: el.querySelector("small"), text: "", left: -1, key: "" }));
 
@@ -103,10 +103,11 @@ function paintHud() {
     if (id === "ult") { left = 1 - h.charge / 100; if (left > 0) text = Math.floor(h.charge) + "%"; }
     else if (id === "over") { left = 1 - h.limit / 100; if (h.strain > 0) text = h.strain.toFixed(1); else if (h.limit < 35 && !h.over) text = Math.floor(h.limit) + "%"; }
     else if (id === "dash") { left = h.dashes ? 0 : h.cd.dash / h.maxCd.dash; if (left > 0) text = h.cd.dash.toFixed(1); }
+    else if (id === "ally") { left = g.call / CALL_TIME; if (left > 0) text = String(Math.ceil(g.call)); }
     else if (id !== "fire") { left = h.cd[id] / h.maxCd[id]; if (left > 0) text = h.cd[id].toFixed(1); }
     if (s.text !== text) { if (!text) wobble(el, [{ transform: "translateY(-.5em) scale(1.16)", filter: "brightness(2.4)" }, { transform: "none", filter: "none" }], 320); else if (!s.text && id !== "ult" && id !== "over") wobble(el, [{ transform: "translateY(.35em) scale(.9)" }, { transform: "none" }], 180); if (!text !== !s.text) el.classList.toggle("cooling", !!text); s.label.textContent = s.text = text; }
     left = Math.ceil(left * 50) / 50; if (s.left !== left) { s.shade.style.transform = `scaleY(${left})`; if (id === "ult") el.classList.toggle("ready", left <= 0); s.left = left; }
-    if (id === "over" && fresh("over", h.over)) el.classList.toggle("on", h.over);
+    if (id === "over" && fresh("over", h.over)) el.classList.toggle("on", h.over); if (id === "ally" && fresh("ally", !!g.helper)) el.classList.toggle("on", !!g.helper);
     const hint = pad.on ? button : isTouch ? name : key, full = id === "dash" && h.maxDashes > 1 ? `${hint} ×${h.dashes}` : hint; if (s.key !== full) s.small.textContent = s.key = full;
   });
   const key = [...g.boons].join() + [...g.perks].join();
@@ -128,6 +129,7 @@ function stageNotice() {
   else if (run.stage === "fight" && run.hard) notify("Sala de élite", "Rivales con armadura, mejor botín", 1.5, "#ffcf4a");
   else if (run.stage === "fight" && run.room === 6) announce(ZONES[1].name.toUpperCase(), "Territorio de La Marea", "#ff5fd2", 2000);
   else if (run.stage === "fight" && run.room === 2 && !save.seen.limit) { save.seen.limit = true; notify("Prueba tu Límite", `Pulsa ${keyName("over")}: más fuerza y velocidad. Suéltalo en la zona dorada`, 4.5, "#7dffe0"); }
+  else if (run.stage === "fight" && run.room === 4 && !save.seen.ally) { save.seen.ally = true; notify("Pide refuerzos", `Pulsa ${keyName("ally")} y ${ALLIES[run.ally].name} peleará a tu lado`, 4.5, ALLIES[run.ally].color); }
   else if (run.stage === "fight" && run.room === 3 && !save.seen.dodge) { save.seen.dodge = true; notify("Esquiva perfecta", "Atraviesa un ataque al esquivar y tu próximo golpe será crítico", 4.5, "#8fdcff"); }
   else if (run.stage === "loot" && run.type === "duel") { const first = !save.duel && run.stats.duel; if (first) { save.duel = true; store(); } notify(first ? "¡Prisma desbloqueada!" : run.stats.duel ? "¡Ganaste el combate!" : "Combate perdido", first ? "Elígela en la base para jugar con ella" : run.stats.duel ? "El público corea tu nombre" : "Tu rival te deja seguir. Recupera el aliento", 3, "#ffd034"); }
   else if (run.stage === "loot" && run.type !== "shop") notify("Sala despejada", run.room === 1 ? "Camina hasta la recompensa" : "", 1.3);
@@ -162,7 +164,8 @@ const TABS = {
     <h3>Nivel de amenaza</h3><div class="threat"><button data-go="threat-down" aria-label="Bajar amenaza"${t ? "" : " disabled"}>−</button><b>${t}</b><button data-go="threat-up" aria-label="Subir amenaza"${t < save.maxThreat ? "" : " disabled"}>+</button><span>${t ? `Rivales +${t * 20} % de vida y daño. Núcleos +${t * 20} %.` : save.maxThreat ? "Dificultad normal." : "Vence al Titán para desbloquear el nivel 1."}</span></div>`; }],
   mejoras: ["Mejoras", () => `<div class="upgrades">${META.map(m => { const lv = metaLevel(m.id), cost = m.costs[lv]; return `<button data-go="buy-${m.id}" class="${cost === undefined ? "full" : save.cores < cost ? "poor" : ""}">${Wt(m.icon)}<div><strong>${m.name}<i>${m.costs.map((_, i) => `<s class="${i < lv ? "on" : ""}"></s>`).join("")}</i></strong><span>${m.desc}</span></div><em>${cost === undefined ? "MÁX." : Wt("core") + cost}</em></button>`; }).join("")}</div>`],
   misiones: ["Misiones", () => `<p>El progreso se conserva entre partidas. Al cumplir una, llega otra.</p><ul class="missions">${save.missions.map(m => missionRow(m)).join("")}</ul><p>Misiones cumplidas: ${save.done}</p>`],
-  trajes: ["Trajes", () => `<p>Los ganas al subir de licencia. Solo cambian el aspecto.</p><div class="suits">${COSTUMES.map(c => { const locked = save.fans < c.fans; return `<button data-go="suit-${c.id}" class="${save.costume === c.id ? "on" : ""}${locked ? " locked" : ""}" style="--tone:${c.color}"><canvas data-suit="${c.id}" width="48" height="56" aria-hidden="true"></canvas><strong>${c.name}</strong><span>${locked ? licenseOf(c.fans) : save.costume === c.id ? "Puesto" : "Ponértelo"}</span></button>`; }).join("")}</div>`]
+  trajes: ["Trajes", () => `<p>Los ganas al subir de licencia. Solo cambian el aspecto.</p><div class="suits">${COSTUMES.map(c => { const locked = save.fans < c.fans; return `<button data-go="suit-${c.id}" class="${save.costume === c.id ? "on" : ""}${locked ? " locked" : ""}" style="--tone:${c.color}"><canvas data-suit="${c.id}" width="48" height="56" aria-hidden="true"></canvas><strong>${c.name}</strong><span>${locked ? licenseOf(c.fans) : save.costume === c.id ? "Puesto" : "Ponértelo"}</span></button>`; }).join("")}</div>`],
+  aliados: ["Aliados", () => `<p>Un compañero de clase acude cuando lo llamas con ${keyName("ally")}. Se recarga en ${CALL_TIME} s de combate.</p><div class="mates">${Object.entries(ALLIES).map(([id, m]) => { const locked = save.fans < m.fans; return `<button data-go="ally-${id}" class="${save.ally === id ? "on" : ""}${locked ? " locked" : ""}" aria-pressed="${save.ally === id}" style="--tone:${m.color}"><canvas data-ally="${id}" width="84" height="84" aria-hidden="true"></canvas><div><strong>${m.name}</strong><small>${locked ? `Llega con la licencia «${licenseOf(m.fans)}»` : m.tag}</small><span>${m.desc}</span></div></button>`; }).join("")}</div>`]
 };
 function baseScreen() {
   const next = LICENSES.find(l => l[0] > save.fans), from = LICENSES.filter(l => save.fans >= l[0]).pop()[0], hero = HEROES[STYLES[save.style].hero];
@@ -170,8 +173,8 @@ function baseScreen() {
   <section class="desk"><nav class="tabs">${Object.entries(TABS).map(([id, [name]]) => `<button data-go="tab-${id}" class="${baseTab === id ? "on" : ""}" aria-pressed="${baseTab === id}">${name}</button>`).join("")}<p class="wallet cores">${Wt("core")} ${save.cores}</p></nav><div class="tab">${TABS[baseTab][1]()}</div></section></div>`;
 }
 function helpScreen() {
-  const rows = isTouch ? [["Palanca", "Moverte"], ["Ataque", "Mantén pulsado para el combo o los disparos"], ["Especial", "Onda perforante"], ["Esquivar", "Impulso invulnerable. Atacar justo después embiste"], ["Pulso", "Empuja rivales y borra proyectiles"], ["Límite", "Más fuerza y velocidad. Suéltalo antes de agotarlo"], ["Definitiva", "Daño masivo al 100 % de carga"]]
-    : [["W A S D", "Moverte"], ["Clic izq.", "Combo o disparo hacia el cursor", "X"], ["Clic der.", "Onda perforante", "Y"], ["Espacio", "Esquivar. Atacar justo después embiste", "A"], ["Q", "Pulso: empuja rivales y borra proyectiles", "B"], ["E", "Límite: más fuerza y velocidad mientras dure", "LB"], ["R", "Definitiva al 100 % de carga", "RT"], ["Esc", "Pausa y lista de dones", "Start"]];
+  const rows = isTouch ? [["Palanca", "Moverte"], ["Ataque", "Mantén pulsado para el combo o los disparos"], ["Especial", "Onda perforante"], ["Esquivar", "Impulso invulnerable. Atacar justo después embiste"], ["Pulso", "Empuja rivales y borra proyectiles"], ["Límite", "Más fuerza y velocidad. Suéltalo antes de agotarlo"], ["Aliado", "Llama a tu compañero de clase"], ["Definitiva", "Daño masivo al 100 % de carga"]]
+    : [["W A S D", "Moverte"], ["Clic izq.", "Combo o disparo hacia el cursor", "X"], ["Clic der.", "Onda perforante", "Y"], ["Espacio", "Esquivar. Atacar justo después embiste", "A"], ["Q", "Pulso: empuja rivales y borra proyectiles", "B"], ["E", "Límite: más fuerza y velocidad mientras dure", "LB"], ["F", "Llama a tu compañero de clase", "RB"], ["R", "Definitiva al 100 % de carga", "RT"], ["Esc", "Pausa y lista de dones", "Start"]];
   return `<button class="close" data-go="close" aria-label="Cerrar">${Wt("cross")}</button><h2 id="caption">CONTROLES</h2><div class="rows">${rows.map(([k, v, p]) => `<div><kbd>${k}</kbd><span>${v}</span>${p ? `<kbd class="padkey">${p}</kbd>` : ""}</div>`).join("")}</div>
   <p><b>Límite:</b> si lo sueltas en la zona dorada de la barra, estalla. Si llega a cero, te hiere y te frena. <b>Esquiva perfecta:</b> atraviesa un ataque y tu próximo golpe será crítico. <b>Rango:</b> variar los golpes da más créditos y carga.</p><p>${isTouch ? "Apuntas solo al rival más cercano." : "Sin ratón: J ataca y K lanza el especial, con apuntado automático. La columna derecha es para mando."}</p>${button("close", "VOLVER", "back", true)}`;
 }
@@ -206,16 +209,16 @@ function show(next, keepFocus = false) {
   ui.overlay.hidden = next === "playing" || next === "home"; ui.overlay.classList.toggle("still", keepFocus);
   const top = keepFocus ? ui.panel.scrollTop : 0; ui.panel.innerHTML = ui.overlay.hidden ? "" : `<div class="scroll">${SCREENS[next]()}</div>`;
   if (focus) ui.panel.querySelector(`[data-go="${focus}"]`)?.focus({ preventScroll: true }); ui.panel.scrollTop = top;
-  if (ui.panel.querySelector("canvas[data-hero]")) doll.mount(); for (const el of ui.panel.querySelectorAll("canvas[data-suit]")) doll.stand(el, el.dataset.suit); if (next === "offer") talk.start(); if (next === "won" || next === "lost") countUp();
+  if (ui.panel.querySelector("canvas[data-hero]")) doll.mount(); for (const el of ui.panel.querySelectorAll("canvas[data-suit]")) doll.stand(el, el.dataset.suit); for (const el of ui.panel.querySelectorAll("canvas[data-ally]")) doll.mate(el, el.dataset.ally); if (next === "offer") talk.start(); if (next === "won" || next === "lost") countUp();
   volumes(); Mt.music(next === "playing" || next === "offer");
 }
 /** La fila principal del menú cambia si hay una partida a medias */
 function homeMenu() { yt("#start").innerHTML = save.run ? `${button("continue", "SEGUIR", "play", true)}${button("play", "NUEVA", "bolt")}` : button("play", "JUGAR", "play", true); yt("#start").classList.toggle("pair", !!save.run); }
 function startRun(saved = null) {
   run = null; if (saved) try { run = Run.resume(saved); } catch (e) { console.warn("No se pudo recuperar la partida", e); }
-  const back = !!run; run ??= new Run({ style: save.style, meta: save.levels, threat: save.threat, met: save.met }); if (!back) { save.run = null; store(); }
+  const back = !!run; run ??= new Run({ style: save.style, meta: save.levels, threat: save.threat, met: save.met, ally: save.ally }); if (!back) { save.run = null; store(); }
   look.hero = STYLES[run.style].hero; look.costume = save.costume; idle = true; hold = 0; cutTime = 0; held = []; cutin.hide(); savedRoom = run.room; lastStage = run.room + "enter"; summary = null; forgetHud();
-  ui.level.dataset.zone = run.zone; skillEls[0].el.querySelector(".icon").outerHTML = Wt(STYLES[run.style].icon); show("playing");
+  ui.level.dataset.zone = run.zone; skillEls[0].el.querySelector(".icon").outerHTML = Wt(STYLES[run.style].icon); const mate = skillEls[SKILLS.findIndex(s => s[0] === "ally")].el; mate.querySelector(".icon").outerHTML = Wt(ALLIES[run.ally].icon); mate.style.setProperty("--mate", ALLIES[run.ally].color); show("playing");
   notify(back ? "Sigues donde lo dejaste" : "¡Prepárate!", pad.on ? "Mueve la palanca o pulsa X" : isTouch ? "Mueve la palanca o pulsa Ataque" : "WASD para moverte, clic para atacar, Espacio para esquivar", 99); paintHud(); Mt.effect("power");
 }
 function finishRun(quit = false) {
@@ -244,6 +247,7 @@ function command(go) {
   }
   if (go.startsWith("tab-")) { baseTab = go.slice(4); return show("base", true); }
   if (go.startsWith("suit-")) { const c = COSTUMES.find(c => c.id === go.slice(5)); if (save.fans < c.fans) return synth.play("no"); save.costume = c.id; store(); synth.play("good"); return show("base", true); }
+  if (go.startsWith("ally-")) { const id = go.slice(5); if (save.fans < ALLIES[id].fans) return synth.play("no"); save.ally = id; store(); synth.play("good"); return show("base", true); }
   if (go.startsWith("opt-")) { const id = go.slice(4), o = save.opts; if (typeof o[id] === "boolean") o[id] = !o[id]; else if (id === "quality") { o[id] = { auto: "alta", alta: "baja", baja: "auto" }[o[id]]; quality.reset(); } else o[id] = o[id] >= 1 ? 0 : Math.round((o[id] + .25) * 4) / 4; store(); volumes(); if (id === "sfx") { Mt.effect("dash"); synth.play("coin"); } if (id === "buzz") buzz(90); return show("options", true); }
   if (go === "style-prisma" && !save.duel) return synth.play("no");
   if (go.startsWith("style-")) { save.style = go.slice(6); store(); return show("base", true); }
@@ -262,13 +266,13 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-go]"
 
 /* ---------- Teclado, ratón y táctil ---------- */
 const keys = new Set, taps = new Set, touches = new Map; let aimX = NaN, aimY = NaN, mouse = 0, stickId = -1, stickX = 0, stickY = 0;
-const KEY_ACTION = { Space: "dash", KeyQ: "shock", KeyR: "ult", KeyE: "over", KeyJ: "fire", KeyK: "special" };
+const KEY_ACTION = { Space: "dash", KeyQ: "shock", KeyR: "ult", KeyE: "over", KeyF: "ally", KeyJ: "fire", KeyK: "special" };
 function releaseStick() { stickX = stickY = 0; stickId = -1; ui.knob.style.transform = ""; ui.stick.classList.remove("active"); }
 function resetInput() { touches.clear(); mouse = 0; keys.clear(); taps.clear(); aimX = aimY = NaN; releaseStick(); }
 document.addEventListener("keydown", e => {
   const code = e.code; if (e.isTrusted) pad.on = false; if (e.metaKey || e.altKey || e.ctrlKey || code === "Tab") return;
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].includes(code)) e.preventDefault(); if (e.repeat) return;
-  if (code === "KeyM") return command("sound"); if (code === "KeyF" && !actionButton("full").hidden) return command("full");
+  if (code === "KeyM") return command("sound"); if (code === "KeyF" && screen !== "playing" && !actionButton("full").hidden) return command("full");
   if (code === "Escape" || code === "KeyP") { const go = { help: "close", pause: "resume", options: "close", playing: "pause", base: "home" }[screen] || (screen === "offer" && run.offer.kind === "shop" ? "leave" : ""); if (go) command(go); return; }
   if (screen !== "playing") {
     const list = [...(screen === "home" ? ui.home : ui.panel).querySelectorAll("[data-go]:not(.close):not(:disabled)")], current = document.querySelector(".selected") || document.activeElement;
@@ -300,7 +304,7 @@ window.addEventListener("mouseup", e => { if (mouse) mouse = e.buttons; });
 function readInput() {
   const on = id => taps.has(id) || [...touches.values()].includes(id), axis = (a, b) => Number(keys.has(a) || keys.has(b)), auto = keys.has("KeyJ") || keys.has("KeyK"), size = Math.max(1, Math.hypot(stickX, stickY));
   const input = {
-    mx: stickX / size || axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft"), my: stickY / size || axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp"), ax: auto ? NaN : aimX, ay: auto ? NaN : aimY, over: taps.has("over"),
+    mx: stickX / size || axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft"), my: stickY / size || axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp"), ax: auto ? NaN : aimX, ay: auto ? NaN : aimY, over: taps.has("over"), ally: taps.has("ally"),
     dash: on("dash") || keys.has("Space"), fire: !!(mouse & 1) || on("fire") || keys.has("KeyJ"), special: !!(mouse & 2) || on("special") || keys.has("KeyK"), shock: on("shock") || keys.has("KeyQ"), ult: on("ult") || keys.has("KeyR")
   };
   if (pad.on) { input.mx ||= pad.mx; input.my ||= pad.my; for (const id of ["dash", "fire", "special", "shock", "ult"]) input[id] ||= pad.down.has(id); const aim = pad.ax || pad.ay, h = run.hero; input.ax = aim ? h.x + pad.ax * 90 : NaN; input.ay = aim ? h.y + pad.ay * 90 * Rt : NaN; }
@@ -314,7 +318,7 @@ const pad = {
     let p = null; try { p = [...navigator.getGamepads()].find(p => p?.connected && p.buttons.length >= 10); } catch {} this.device = p; if (!p) { if (this.on) { this.on = false; this.down.clear(); this.mx = this.my = this.ax = this.ay = 0; } return; }
     const dead = (x, y) => { const d = Math.hypot(x, y); return d < .24 ? [0, 0] : [x / d * Math.min(1, (d - .24) / .66), y / d * Math.min(1, (d - .24) / .66)]; }, press = p.buttons.map(b => b.pressed || b.value > .5), hit = i => press[i] && !this.was[i];
     [this.mx, this.my] = dead(p.axes[0] || 0, p.axes[1] || 0); [this.ax, this.ay] = dead(p.axes[2] || 0, p.axes[3] || 0); if (press[14] || press[15]) this.mx = press[15] ? 1 : -1; if (press[12] || press[13]) this.my = press[13] ? 1 : -1;
-    if (!this.on && (press.some(Boolean) || this.mx || this.my)) this.on = true; const key = code => document.dispatchEvent(new KeyboardEvent("keydown", { code })), map = { 0: "dash", 1: "shock", 2: "fire", 3: "special", 4: "over", 5: "special", 6: "over", 7: "ult" };
+    if (!this.on && (press.some(Boolean) || this.mx || this.my)) this.on = true; const key = code => document.dispatchEvent(new KeyboardEvent("keydown", { code })), map = { 0: "dash", 1: "shock", 2: "fire", 3: "special", 4: "over", 5: "ally", 6: "over", 7: "ult" };
     this.down.clear(); if (screen === "playing") { for (const i in map) if (press[i]) { this.down.add(map[i]); if (hit(i)) taps.add(map[i]); } if (hit(9) || hit(8)) key("Escape"); }
     else { this.wait -= dt; const far = Math.abs(this.mx) > .5 || Math.abs(this.my) > .5; if (!far) this.wait = 0; else if (this.wait <= 0) { this.wait = .22; key(Math.abs(this.my) >= Math.abs(this.mx) ? (this.my > 0 ? "ArrowDown" : "ArrowUp") : this.mx > 0 ? "ArrowRight" : "ArrowLeft"); } if (hit(0)) key("Enter"); if (hit(1) || hit(9)) key("Escape"); }
     this.was = press;

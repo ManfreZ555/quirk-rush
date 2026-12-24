@@ -1,6 +1,6 @@
 # Quirk Rush
 
-Roguelite de acción en pixel art, en español y para el navegador. Eres alumno de la Academia Cénit: patrulla once salas, rescata civiles, gana a tu rival en el Festival de Héroes, frena a la banda La Marea y derrota al Titán. Entre patrullas subes de licencia, cumples misiones y mejoras en la Base.
+Roguelite de acción en pixel art, en español y para el navegador. Eres alumno de la Academia Cénit: patrulla once salas, rescata civiles, llama a tus compañeros de clase, gana a tu rival en el Festival de Héroes, frena a la banda La Marea y derrota al Titán. Entre patrullas subes de licencia, cumples misiones y mejoras en la Base.
 
 Inspirado en los animes de academias de héroes y en los roguelites de acción, con personajes, nombres e historia propios.
 
@@ -8,9 +8,22 @@ Inspirado en los animes de academias de héroes y en los roguelites de acción, 
 
 ![Prisma contra Rush en el Festival de Héroes](docs/captura.png)
 
+## Compañeros de clase
+
+![Cometa, Farol, Tinta y Tictac](docs/aliados.png)
+
+Elige uno en la Base, pestaña Aliados. Acude cuando lo llamas y se recarga en 30 s de combate.
+
+| Aliado | Poder | Llega con |
+| --- | --- | --- |
+| Cometa | Tres ráfagas que empujan a los rivales y se llevan las balas | Desde el principio |
+| Farol | Un círculo de luz que te cura y borra balas | Licencia provisional |
+| Tinta | Manchas que frenan y marcan: un 20 % más de daño | Ayudante |
+| Tictac | Detiene a los rivales y sus balas durante 3 s | Profesional |
+
 ## Jugar
 
-Descarga `Quirk-Rush_v0.4.0.html` y ábrelo en el navegador. Es un solo archivo y funciona sin conexión.
+Descarga `Quirk-Rush_v0.5.0.html` y ábrelo en el navegador. Es un solo archivo y funciona sin conexión.
 
 | Acción | Teclado y ratón | Mando |
 | --- | --- | --- |
@@ -20,6 +33,7 @@ Descarga `Quirk-Rush_v0.4.0.html` y ábrelo en el navegador. Es un solo archivo 
 | Esquivar | Espacio | A |
 | Pulso | Q | B |
 | Límite | E | LB |
+| Aliado | F | RB |
 | Definitiva | R | RT |
 | Pausa | Esc | Start |
 
@@ -32,7 +46,7 @@ En el móvil aparecen una palanca y botones táctiles.
 
 ## Editar
 
-- `src/sim.js`: reglas y equilibrio (mentores, dones, enemigos, salas, rival, jefe, misiones y mejoras).
+- `src/sim.js`: reglas y equilibrio (mentores, dones, enemigos, salas, rival, aliados, jefe, misiones y mejoras).
 - `src/art.js`: sprites, trajes, civiles, retratos e iconos.
 - `src/rig.js`: esqueleto de héroes y villanos humanos, poses, bufanda con física y estirado de los personajes.
 - `src/fx.js`: tajos, explosiones, rayos, cristales, onomatopeyas, partículas, luces, cámara y calidad automática.
@@ -40,7 +54,7 @@ En el móvil aparecen una palanca y botones táctiles.
 - `src/show.js`: portada viva, retratos que hablan, rótulos y pantallas finales.
 - `src/ui.js`: menús, controles, mando, opciones y guardado. `src/extra.css`: estilos nuevos.
 - `assets/`: tus dos ilustraciones en AVIF, con el mismo aspecto y un peso ocho veces menor.
-- `Quirk-Rush_v0.2.0.html` y `Quirk-Rush_v0.3.0.html`: versiones anteriores, para comparar.
+- `Quirk-Rush_v0.2.0.html` a `Quirk-Rush_v0.4.0.html`: versiones anteriores, para comparar.
 - `original/Quirk-Rush_v0.1.0.html`: la primera versión. Aporta el logo, la música, los efectos y las fuentes.
 
 Con Node instalado, desde la carpeta del proyecto:

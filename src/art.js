@@ -126,6 +126,87 @@ const HEAD_PRISMA = ft(`
 .###
 `);
 
+/* ---------- Compañeros de clase: cabezas propias; sus accesorios se dibujan en rig.js ---------- */
+Object.assign(pi, {
+  E: "#f6ead0", L: "#d8c193", N: "#a3895f", O: "#f0552f", V: "#a92c22", x: "#8a5236", X: "#b9764c", z: "#5e3526", T: "#1f5a48", S: "#2f8a66", j: "#123a33",
+  D: "#4f1630", C: "#8a2747", A: "#c24a66", K: "#ff8f6b", Z: "#ffc7a3", "0": "#1c1a30", "9": "#e4e8f4", "+": "#aeb6d2", "*": "#e8b04a"
+});
+const HEAD_TINTA = ft(`
+...........#####
+.........##EEELL##
+.......##EEEEEELLL##
+.....##EEEEOOOEEELLLN##
+...##EEEEEEOEOEEEELLLLN##
+.##EEEEEEEEOOOEEEEELLLLNN##
+#LLLLLLLLLLLLLLLLLLLLLLNNNN#
+.##NNNNNNNNNNNNNNNNNNNNNN##
+..#0#################zz#
+..#00k00#xxXXXXXXXXXXXX#
+..#000k0#xXXXXXXXXXXXXX#
+..#00000#x0000000000000#
+..#0k000##00WW#00WW#000#
+...#0k00#xXXWW#XXWW#XX#
+...#00k0#xxXXXXXXXXXXX#
+....#000##xxXXXOOXXX##
+....#0O0#.##xxXXXX##
+.....###....######
+`), HEAD_FAROL = ft(`
+......##########
+....##SSSSSSTTTT##
+...#SSSSSSSSSTTTTT#
+..#SSSTSSSSSSSTTTTT#
+..#STTTTTTTTTTTTTTT###
+..#*Y*Q*Y*Q*Y*Q*Q*Qjj##
+..#jjjjjjjjjjjjjjjjjjjj#
+..#hh#HHBBBBBBBB#######
+.#hhh#HB###BBB###B#
+.#hhh#H#Yy#B#Yy##B#
+.#Hhh#H#yQ###yQ##B#
+.#hhh##HB###BBB##BB#
+.#hhHh#HHBBBBBBBBBB#
+..#hhhhhhHB##WWW#B#
+..#Hhhhhhhhh####hh#
+...##hhhhhhhhhhhh#
+.....############
+`), HEAD_COMETA = ft(`
+.......##########
+.....##KKKKKKOOOO##
+....#KKKKKKKKKOOOOO#
+...#KKZKKKKKKKKOOOOO#
+..#KKZKK#############
+..#KKKK#JJWWJJ#JJWWJ#
+..#OOOO#IIJJII#IIJJI#
+..#KKO##iIIIIi#iIIIi#
+..#KKO#H#############
+..#KOO#HH#H11H111H1#
+..#OOO#21111111111#
+..#OOV#2111##111##1#
+..#OVV#2111W#111W#1#
+...#VV#22111111111#
+...#VZ##2211aaa11#
+....#ZZ#.#222211#
+....###...######
+`), HEAD_TICTAC = ft(`
+........#######
+......##AACCCDD#
+.....#AAACCCCCDD#
+.....#AACCCCCCDD#
+.....#ACCCCCCDDD#
+.....#*Y**Q**Q*Q#
+...##############W
+..#DCCCCCCCCCCCCDD#
+...###############
+..#99#fFFFFFFFFF#
+.#9999#FFFF#####F#
+.#9+99#F#F#*YY**##
+.#99+#fF#W#YWWW*##
+.#9999#F###YW#WQ##
+..#9+9#fFF#*W##Q#
+..#99+9#ffF#QQQ#F#
+...#9999#fFFa#aF#
+....#####.######
+`);
+
 /* ---------- Trajes y personajes que comparten esqueleto ---------- */
 const SUITS = {
   cenit: {}, brasa: { accent: { d: "#5c1a1a", t: "#a8321f", c: "#e2542a", m: "#ff8a3d", M: "#ffe0a8" }, suit: { k: "#1e1420", n: "#33202c", b: "#4e3040", s: "#7d5460", l: "#b98a8a" } },
@@ -134,18 +215,26 @@ const SUITS = {
   oro: { accent: { d: "#5a3a10", t: "#a86f1a", c: "#e0a92c", m: "#ffd34c", M: "#fff6c8" }, suit: { k: "#1c1630", n: "#2f2648", b: "#483a68", s: "#75619a", l: "#a894cc" } },
   prisma: { accent: { d: "#4b1f66", t: "#8a3fb0", c: "#d066d8", m: "#ff8be0", M: "#ffe2f8" }, suit: { k: "#4b4a78", n: "#7674a8", b: "#a5a4d2", s: "#d2d1f0", l: "#f5f4ff" } },
   sombra: { accent: { d: "#2c0f2e", t: "#581e49", c: "#98274e", m: "#e23355", M: "#ff9aa8" }, suit: { k: "#120e22", n: "#1e1836", b: "#2c2148", s: "#463468", l: "#6a5290" } },
-  escudo: { accent: { d: "#5a3a10", t: "#9a5a1c", c: "#d98a2c", m: "#ffb84a", M: "#ffe7b0" }, suit: { k: "#20283a", n: "#33405a", b: "#4c5f80", s: "#7d92b4", l: "#b4c6de" } }
+  escudo: { accent: { d: "#5a3a10", t: "#9a5a1c", c: "#d98a2c", m: "#ffb84a", M: "#ffe7b0" }, suit: { k: "#20283a", n: "#33405a", b: "#4c5f80", s: "#7d92b4", l: "#b4c6de" } },
+  tinta: { accent: { d: "#120f20", t: "#1c1a30", c: "#312e4a", m: "#4c4968", M: "#8f8bb0" }, suit: { k: "#8f7a58", n: "#b59d74", b: "#d8c193", s: "#f0e2c2", l: "#fffaf0" } },
+  farol: { accent: { d: "#6b3f10", t: "#a8661a", c: "#d9942c", m: "#ffc23d", M: "#fff0a3" }, suit: { k: "#0e2c28", n: "#184a3e", b: "#1f5a48", s: "#2f8a66", l: "#66b892" } },
+  cometa: { accent: { d: "#7a4a2a", t: "#b98a5a", c: "#e6c79a", m: "#fff0d6", M: "#ffffff" }, suit: { k: "#1c3f6e", n: "#2a5f9c", b: "#3d82c4", s: "#6fb4e6", l: "#bfe6ff" } },
+  tictac: { accent: { d: "#5c3a10", t: "#96631c", c: "#c9862a", m: "#e8b04a", M: "#fff0a3" }, suit: { k: "#2e0d20", n: "#4f1630", b: "#6f1d3c", s: "#a33656", l: "#d9748c" } }
 };
 /** tail: tela con física (bufanda, coleta o capa) · back/up: de dónde cuelga */
 const SKINS = {
   rush: { head: gi, tail: { back: 3, up: 23, len: 1, wide: 1 } },
   prisma: { head: HEAD_PRISMA, suit: "prisma", tail: { back: 11, up: 32, len: .92, wide: .9, colors: ["#3b1f66", "#7a45c9", "#c58bff"] } },
   sombra: { head: HEAD_SOMBRA, suit: "sombra", tail: { back: 3, up: 23, len: .8, wide: 1.1, colors: ["#581e49", "#98274e", "#e23355"] } },
-  escudo: { head: HEAD_ESCUDO, suit: "escudo", bulk: 1.1 }
+  escudo: { head: HEAD_ESCUDO, suit: "escudo", bulk: 1.1 },
+  tinta: { head: HEAD_TINTA, suit: "tinta", tail: { back: 5, up: 15, len: .7, wide: .8, colors: ["#7a1c18", "#c23a26", "#f0552f"] } },
+  farol: { head: HEAD_FAROL, suit: "farol", bulk: 1.12 },
+  cometa: { head: HEAD_COMETA, suit: "cometa", tail: { back: 3, up: 23, len: 1.1, wide: .8, colors: ["#b98a5a", "#e6c79a", "#fff6e2"] } },
+  tictac: { head: HEAD_TICTAC, suit: "tictac" }
 };
-const RIGGED = { hero: 1, rival: 1, sombra: 1, escudo: 1 };
+const RIGGED = { hero: 1, rival: 1, sombra: 1, escudo: 1, ally: 1 };
 const look = { hero: "rush", costume: "cenit" };   // lo elige el jugador en la Base
-const skinOf = a => a.kind === "hero" ? a.skin || look.hero : a.kind === "rival" ? a.id : a.kind;
+const skinOf = a => a.kind === "hero" ? a.skin || look.hero : a.kind === "rival" || a.kind === "ally" ? a.id : a.kind;
 const suitOf = a => { const worn = a.kind === "hero" ? a.costume || look.costume : "cenit"; return worn !== "cenit" ? worn : SKINS[skinOf(a)].suit || "cenit"; };
 
 /* ---------- Hoja de sprites: normal, golpe, élite y congelado; una por traje ---------- */
@@ -336,6 +425,78 @@ Object.assign(_t, Object.fromEntries(Object.entries({
 ....###..###....
 ....##....##....
 ...###....###...
+................
+`,
+  kite: `
+................
+........##......
+.......####.....
+......######....
+.....###.####...
+....####.#####..
+...#####.######.
+...............#
+...#####.######.
+....####.#####..
+.....###.####...
+......######....
+.......####.....
+....##..##......
+...####.........
+....##..........
+`,
+  lantern: `
+................
+......####......
+.....#....#.....
+.....#....#.....
+....########....
+...##########...
+....#......#....
+....#..##..#....
+....#.####.#....
+....#.####.#....
+....#..##..#....
+....#......#....
+...##########...
+....########....
+......####......
+................
+`,
+  brush: `
+................
+............##..
+...........####.
+..........####..
+.........####...
+........####....
+.......####.....
+......####......
+....######......
+...######.......
+..######........
+..#####.........
+.#####..........
+.####...........
+.##.............
+................
+`,
+  clock: `
+................
+.....######.....
+...##########...
+..###......###..
+..##...##...##..
+.##....##....##.
+.##....##....##.
+.##....##....##.
+.##....#####.##.
+.##....#####.##.
+.##..........##.
+..##........##..
+..###......###..
+...##########...
+.....######.....
 ................
 `,
   lock: `

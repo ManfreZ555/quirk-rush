@@ -2,7 +2,7 @@
 // Desde la v0.4.0 el juego dibuja en su propio lienzo: Phaser ya no hace falta y se retira.
 // Uso: node build.mjs [original.html] [salida.html]
 import { readFileSync, writeFileSync } from "node:fs";
-const [, , from = "original/Quirk-Rush_v0.1.0.html", to = "Quirk-Rush_v0.4.0.html"] = process.argv;
+const [, , from = "original/Quirk-Rush_v0.1.0.html", to = "Quirk-Rush_v0.5.0.html"] = process.argv;
 let html = readFileSync(from, "utf8"); const src = n => readFileSync(new URL("src/" + n, import.meta.url), "utf8");
 const swap = (a, b, text) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0 || html.indexOf(a, i + 1) >= 0) throw Error("No encuentro un punto de unión único: " + a.slice(0, 50)); html = html.slice(0, i) + text + html.slice(j); };
 const cut = (a, b, text) => { const i = html.indexOf(a), j = html.indexOf(b, i + a.length); if (i < 0 || j < 0) throw Error("No encuentro: " + a.slice(0, 50)); html = html.slice(0, i) + text + html.slice(j); };
@@ -15,7 +15,7 @@ put("</style></head>", "\n" + src("extra.css") + "</style></head>");
 put("<title>Quirk Rush — Demo</title>", `<title>Quirk Rush</title>\n  <meta name="claude:search" content="Quirk Rush, un roguelite de acción en pixel art y en español. El jugador avanza por once salas, elige puertas con recompensas, recibe dones de cuatro mentores, combina sinergias y se enfrenta al Titán. Academia de héroes, rival de clase, rescates, ranking, ciudad de neón, combate con teclado, ratón o pantalla táctil y mejoras permanentes entre partidas.">`);
 put('<button class="action" data-go="help"><i data-icon="pad"></i>CONTROLES</button>', '<button class="action" data-go="base"><i data-icon="base"></i>BASE</button>\n          <div class="pair"><button class="action" data-go="help"><i data-icon="pad"></i>CONTROLES</button><button class="action" data-go="options"><i data-icon="tune"></i>OPCIONES</button></div>');
 put('<button class="action primary" data-go="play"><i data-icon="play"></i>JUGAR</button>', '<div id="start"></div>');
-put("V.0.1.0", "V.0.4.0");
+put("V.0.1.0", "V.0.5.0");
 cut("function fi(X){return X&&X.__esModule", 'pi={"#":"#0d0c22"', "const ");
 // ilustraciones en AVIF 4:4:4: se ven igual y pesan ocho veces menos que el PNG
 for (const name of ["hero", "arena"]) cut(`"${name}":"`, `"${name === "hero" ? "," : "}"}`, `"${name}":"` + readFileSync(new URL(`assets/${name}.avif`, import.meta.url)).toString("base64"));

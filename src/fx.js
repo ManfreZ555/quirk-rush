@@ -8,6 +8,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion:reduce)");
 /** Rampas de color: blanco → claro → base → oscuro */
 const RAMP = {
   mint: ["#ffffff", "#b8fff0", "#19ffdc", "#00a9b0", "#0b5673"], centella: ["#ffffff", "#fff7a9", "#ffdd3c", "#f59a1c", "#8a3f12"], fogon: ["#fffbe0", "#ffe27a", "#ff9a2e", "#f0482f", "#7d1c2e"],
+  tinta: ["#8f8bb0", "#4c4968", "#312e4a", "#1c1a30", "#0d0c22"], viento: ["#ffffff", "#fff6e2", "#bfe6ff", "#6fb4e6", "#2a5f9c"],
   nevada: ["#ffffff", "#d3f3ff", "#7fd6ff", "#3d8fd6", "#1f3f8f"], contrapeso: ["#ffffff", "#ecd4ff", "#c58bff", "#7a45c9", "#3b1f66"], prisma: ["#ffffff", "#ffe2f8", "#ff8be0", "#b04fc0", "#4b1f66"], limite: ["#ffffff", "#d9fff6", "#7dffe0", "#19a9ff", "#1f3f8f"], red: ["#fffbe8", "#ffc9b0", "#ff5b62", "#c9194e", "#5c1236"], gold: ["#ffffff", "#fff3b0", "#ffd034", "#d98a1c", "#6e3a12"]
 };
 const drawPath = {};

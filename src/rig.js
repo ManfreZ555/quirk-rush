@@ -5,7 +5,7 @@
    sombra. El héroe tiene brazos y piernas articulados y bufanda física.
    ===================================================================== */
 const BUF = 128, BX = 64, BY = 104;
-const FOE_HEIGHT = { hero: 52, drone: 46, gunner: 48, bomb: 34, laser: 40, brute: 56, boss: 84, rival: 54, sombra: 52, escudo: 52, civil: 30 };
+const FOE_HEIGHT = { hero: 52, drone: 46, gunner: 48, bomb: 34, laser: 40, brute: 56, boss: 84, rival: 54, sombra: 52, escudo: 52, civil: 30, ally: 58 };
 
 /* ---------- Piezas nuevas del héroe ---------- */
 const GLOVE = ft(`
@@ -114,7 +114,7 @@ function heroPose(h, v, time, phase) {
   return p;
 }
 function drawHeroRig(c, put, p, skin, tone, a) {
-  const shield = skin === "escudo" ? shieldOf(a) : null; if (shield?.behind) shield.draw(c);
+  const shield = skin === "escudo" ? shieldOf(a) : null, gear = GEAR[skin]; if (shield?.behind) shield.draw(c); gear?.back?.(c, p, a, a.t || 0);
   const [bx, by] = p.body, hipY = -10 + Math.max(0, by), shoulderN = [-5 + bx, -19 + by], shoulderF = [6 + bx, -19 + by];
   const leg = (hip, foot, main, light) => { const ankle = [foot[0], foot[1] - 4], knee = joint(hip, ankle, 5.2, -1); limb(c, hip, knee, ankle, 4, main, light); put(foot[1] < -4 ? BOOT_UP : BOOT, Math.round(foot[0]) - 3, Math.round(foot[1]) - 5); };
   const arm = (shoulder, hand, sprite, main, light) => {
@@ -126,8 +126,40 @@ function drawHeroRig(c, put, p, skin, tone, a) {
   leg([-3 + bx, hipY], p.nearFoot, tone[1], tone[2]);
   put(Ti, -6 + bx, -22 + by); const head = SKINS[skin].head, hx = -14 + bx + p.head[0], hy = -21 - head.h + by + p.head[1]; put(head, hx, hy); if (skin === "prisma") put(KNOT, hx - 2, hy + 5); if (p.blink && skin === "rush") put(Ci, 3 + bx + p.head[0], -29 + by + p.head[1]); if (skin === "rush" || skin === "sombra") put(xi, -8 + bx, -25 + by);
   arm(shoulderN, p.near, p.nearSprite, tone[1], tone[3]);
-  if (shield && !shield.behind) shield.draw(c);
+  if (shield && !shield.behind) shield.draw(c); gear?.front?.(c, p, a, a.t || 0);
 }
+/** Accesorios de los compañeros: dan a cada uno su silueta. Coordenadas con los pies en (0, 0), mirando a la derecha. */
+const INK = "#0d0c22", wedge = (c, pts, color) => { c.fillStyle = color; let lo = 1e9, hi = -1e9; for (const p of pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } for (let y = Math.round(lo); y <= hi; y++) { let a = 1e9, b = -1e9; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; if ((p[1] <= y) !== (q[1] <= y)) { const x = p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]); a = Math.min(a, x); b = Math.max(b, x); } }); if (b >= a) c.fillRect(Math.round(a), y, Math.round(b) - Math.round(a) + 1, 1); } };
+const GEAR = {
+  // Cometa: una vela de rombo a la espalda que se hincha con cada ráfaga
+  cometa: { back(c, p, a, t) {
+    const gust = a.anim ? Math.sin(Math.min(1, a.anim.t / a.anim.dur) * Math.PI) : 0, f = Math.sin(t * 7) * 1.6, x = -9 + p.body[0], y = -40 + p.body[1] - gust * 4, w = 25 + f + gust * 5, top = [x + 5, y - 25 - gust * 3], left = [x - w, y - 5 + f], right = [x + w - 4, y - 7 - f], low = [x - 4, y + 24];
+    wedge(c, [[top[0], top[1] - 3], [right[0] + 4, right[1]], [low[0], low[1] + 3], [left[0] - 4, left[1]]], INK); const m = [x, y - 6];
+    wedge(c, [top, m, left], "#ffc7a3"); wedge(c, [top, right, m], "#ff8f6b"); wedge(c, [left, m, low], "#f0552f"); wedge(c, [m, right, low], "#c23a26"); stampLine(c, ...top, ...low, 1, "#5e3526"); stampLine(c, ...left, ...right, 1, "#5e3526");
+    let px = low[0], py = low[1] + 2; for (let i = 0; i < 4; i++) { const nx = px - 7 - gust * 2, ny = py + 3 + Math.sin(t * 6 - i) * 3; stampLine(c, px, py, nx, ny, 1, INK); c.fillStyle = INK; c.fillRect(Math.round(nx) - 3, Math.round(ny) - 2, 7, 5); c.fillStyle = i % 2 ? "#6fb4e6" : "#fff0d6"; c.fillRect(Math.round(nx) - 2, Math.round(ny) - 1, 2, 3); c.fillRect(Math.round(nx) + 1, Math.round(ny) - 1, 2, 3); px = nx; py = ny; }
+  } },
+  // Farol: un bastón de farola más alto que él, con la luz colgando
+  farol: { back(c, p, a, t) {
+    const lift = a.anim?.id === "slam" ? Math.sin(Math.min(1, a.anim.t / a.anim.dur * 2) * Math.PI) * 9 : 0, x = Math.round(p.far[0] + 2), foot = 1 - lift, top = -63 - lift, sway = Math.sin(t * 3.1) * 2.4, lx = Math.round(x + 12 + sway), ly = Math.round(top + 9);
+    stampLine(c, x, foot, x, top, 5, INK); stampLine(c, x, top, x + 12, top - 1, 5, INK); stampLine(c, x, foot, x, top, 3, "#96631c"); stampLine(c, x - 1, foot, x - 1, top, 1, "#e8b04a"); stampLine(c, x, top, x + 12, top - 1, 3, "#c9862a"); stampLine(c, x + 12, top, lx, ly, 1, INK);
+    c.globalAlpha = .28; c.fillStyle = "#ffdd59"; c.fillRect(lx - 11, ly - 1, 23, 20); c.fillRect(lx - 8, ly - 4, 17, 26); c.globalAlpha = 1;
+    const r = (k, X, Y, w, h) => { c.fillStyle = k; c.fillRect(X, Y, w, h); }; r(INK, lx - 7, ly, 15, 18); r("#c9862a", lx - 6, ly + 1, 13, 3); r("#fff0a3", lx - 5, ly + 1, 6, 1); r("#ffc23d", lx - 5, ly + 5, 11, 8); r("#fff7a9", lx - 3, ly + 6, 7, 6); r("#ffffff", lx - 1, ly + 7 + Math.round(Math.sin(t * 11)), 3, 4); r(INK, lx - 2, ly + 5, 1, 8); r(INK, lx + 3, ly + 5, 1, 8); r("#96631c", lx - 6, ly + 14, 13, 3);
+  } },
+  // Tinta: un pincel de su tamaño que gotea
+  tinta: { back(c, p, a, t) { if (!a.anim) this.brush(c, p, a, t); }, front(c, p, a, t) { if (a.anim) this.brush(c, p, a, t); }, brush(c, p, a, t) {
+    const q = a.anim ? Math.min(1, a.anim.t / a.anim.dur) : 0, ang = a.anim ? mix(-2.5, .75, easeOut(clamp01(q * 1.9))) : -2.12 + Math.sin(t * 2.4) * .05, [hx, hy] = a.anim ? p.near : [-6 + p.body[0], -16 + p.body[1]], X = d => hx + Math.cos(ang) * d, Y = d => hy + Math.sin(ang) * d, nx = -Math.sin(ang), ny = Math.cos(ang);
+    stampLine(c, X(-13), Y(-13), X(27), Y(27), 5, INK); stampLine(c, X(-12), Y(-12), X(26), Y(26), 3, "#8a5236"); stampLine(c, X(-12) - 1, Y(-12), X(24) - 1, Y(24), 1, "#d0875a"); stampLine(c, X(22), Y(22), X(27), Y(27), 5, "#f0552f");
+    const tuft = (w, end, k) => wedge(c, [[X(27) + nx * w, Y(27) + ny * w], [X(35) + nx * w * 1.25, Y(35) + ny * w * 1.25], [X(end), Y(end)], [X(35) - nx * w * 1.25, Y(35) - ny * w * 1.25], [X(27) - nx * w, Y(27) - ny * w]], k); tuft(6.4, 50, INK); tuft(4.6, 46, "#f6ead0"); wedge(c, [[X(36) + nx * 4.6, Y(36) + ny * 4.6], [X(47), Y(47)], [X(36) - nx * 4.6, Y(36) - ny * 4.6]], "#312e4a");
+    const drip = t * 1.4 % 1; if (!a.anim) { c.fillStyle = INK; c.fillRect(Math.round(X(46)), Math.round(Y(46) + drip * 22), 2, 3); }
+  } },
+  // Tictac: un engranaje enorme a la espalda con su propia esfera
+  tictac: { back(c, p, a, t) {
+    const x = -8 + p.body[0], y = -31 + p.body[1], spin = t * (a.anim ? 7 : 1.1), R = 21, disc = (r, k) => { c.fillStyle = k; for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); c.fillRect(Math.round(x) - w, Math.round(y) + j, w * 2 + 1, 1); } };
+    for (const [g, k] of [[7, INK], [5, "#c9862a"]]) for (let i = 0; i < 10; i++) { const q = spin + i * .6283; stampLine(c, x + Math.cos(q) * (R - 4), y + Math.sin(q) * (R - 4), x + Math.cos(q) * (R + 3 + (g === 7 ? 1 : 0)), y + Math.sin(q) * (R + 3 + (g === 7 ? 1 : 0)), g, k); }
+    disc(R, INK); disc(R - 1, "#c9862a"); disc(R - 3, "#e8b04a"); disc(R - 6, INK); disc(R - 7, "#fff6e2"); for (let i = 0; i < 12; i++) { const q = i * .5236; c.fillStyle = "#6f1d3c"; c.fillRect(Math.round(x + Math.cos(q) * 11.5), Math.round(y + Math.sin(q) * 11.5), i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
+    stampLine(c, x, y, x + Math.cos(spin) * 10, y + Math.sin(spin) * 10, 2, "#8a2747"); stampLine(c, x, y, x + Math.cos(spin / 12) * 7, y + Math.sin(spin / 12) * 7, 2, INK);
+  } }
+};
 /** Escudo antidisturbios: gira con la mirada y se agrieta al perder guardia */
 function shieldOf(a) {
   const lx = Math.cos(a.look) * a.facing, ly = Math.sin(a.look), low = a.open > 0, w = Math.round(6 + Math.abs(ly) * 10), h = 27, x = Math.round(lx * 13 - w / 2 + (low ? -4 : 2)), y = Math.round(-31 + ly * 5 + (low ? 15 : 0)), hurt = 1 - a.guard / 70;
@@ -172,7 +204,7 @@ function compose(a, v, time, phase) {
   if (hero) { p = heroPose(a, v, time, phase); drawHeroRig(c, put, p, skinOf(a), limbTone(suit, variant), a); if (SKINS[skinOf(a)].bulk) p.sx *= SKINS[skinOf(a)].bulk; } else zi[a.kind](put, frozen ? 0 : time, a.moving && !frozen, a.attack);
   c.setTransform(1, 0, 0, 1, 0, 0);
   const wash = (color, alpha) => { c.globalCompositeOperation = "source-atop"; c.globalAlpha = alpha; c.fillStyle = color; c.fillRect(0, 0, BUF, BUF); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; };
-  if (!frozen && a.chill > 0) wash("#4aa8ee", .38); if (a.burnT > 0) wash("#ff7f3f", .2 + Math.sin(time * 26) * .1);
+  if (!frozen && a.chill > 0) wash("#4aa8ee", .38); if (!frozen && a.inked > 0) wash("#17132e", .5); if (a.burnT > 0) wash("#ff7f3f", .2 + Math.sin(time * 26) * .1);
   if ((a.kind === "boss" || a.kind === "rival") && a.raged) wash("#ff2d4a", .13 + Math.sin(time * 9) * .08);
   if (v.flash > 0) wash("#fffdf3", Math.min(1, v.flash)); return p;
 }

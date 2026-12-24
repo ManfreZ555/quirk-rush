@@ -114,6 +114,14 @@ const HEROES = {
   rush: { name: "Rush", color: "#19ffdc", start: ["No te contengas, Prisma.", "¿Lista? Porque yo no pienso frenar."], rage: "¡Aún me queda un poco más!", win: "Buen combate. Me has hecho sudar.", lose: "Arriba. Mañana entrenamos.", help: "¡Ni se te ocurra rendirte!" },
   prisma: { name: "Prisma", color: "#ff8be0", start: ["Hoy no vas a ser el primero de la clase, Rush.", "Si te contienes, me enfado."], rage: "Vale. Ahora voy en serio.", win: "Tch. Buen combate… esta vez.", lose: "Levántate. Así no vale ganar.", help: "¡Ni se te ocurra perder antes que conmigo!" }
 };
+/* ---------- Compañeros de clase: refuerzos que llamas en combate ---------- */
+const CALL_TIME = 30;       // segundos de combate entre llamada y llamada
+const ALLIES = {
+  cometa: { name: "Cometa", tag: "Don: ráfagas", color: "#ff8f6b", icon: "kite", fans: 0, stay: 3.3, desc: "Tres ráfagas que empujan a los rivales y se llevan las balas.", lines: ["¡Viento a favor!", "¡Agárrate, que sopla!", "¡Pista libre!"] },
+  farol: { name: "Farol", tag: "Don: luz cálida", color: "#ffc23d", icon: "lantern", fans: 90, stay: 6, desc: "Un círculo de luz que te cura, borra balas y quema a quien entra.", lines: ["Quédate a mi luz.", "Nadie se pierde en mi turno.", "Respira. Ya alumbro yo."] },
+  tinta: { name: "Tinta", tag: "Don: tinta viva", color: "#f0552f", icon: "brush", fans: 240, stay: 3.4, desc: "Cuatro manchas que frenan a los rivales. Marcados, reciben un 20 % más de daño.", lines: ["Un trazo basta.", "Quietos. Estoy dibujando.", "Esto no se borra."] },
+  tictac: { name: "Tictac", tag: "Don: pausa", color: "#e8b04a", icon: "clock", fans: 480, stay: 4.2, desc: "Detiene a los rivales y sus balas durante 3 s. A los jefes solo los frena.", lines: ["Tres segundos. Aprovéchalos.", "Llegas a tiempo. Ellos no.", "Tic… y tac."] }
+};
 const SWINGS = [
   { dmg: 18, cd: .24, reach: 58, half: 1.05, push: 70 },
   { dmg: 18, cd: .24, reach: 58, half: 1.05, push: 70 },
@@ -230,10 +238,12 @@ class Run {
   perks = new Set; boons = new Map;
   freeze = 0; slow = 0; fireCd = 0; combo = 0; comboTime = 0; dashDir = 0; dashGap = 0; fade = 1;
   civils = []; rescueTime = 0; rescueSeen = 0; flair = 0; rank = 0; flairKeys = []; guest = null; helped = false;
-  stats = { rescued: 0, dodges: 0, slams: 0, clean: 0, topRank: 0, control: 0, barrels: 0, elites: 0, duel: 0, kills: 0, win: 0, guards: 0 };
-  buffer = { dash: 0, special: 0, shock: 0, ult: 0, over: 0 };
+  stats = { rescued: 0, dodges: 0, slams: 0, clean: 0, topRank: 0, control: 0, barrels: 0, elites: 0, duel: 0, kills: 0, win: 0, guards: 0, calls: 0 };
+  buffer = { dash: 0, special: 0, shock: 0, ult: 0, over: 0, ally: 0 };
+  helper = null; call = 0; halo = null; stasis = 0;   // refuerzo en pantalla, espera para llamar, círculo de luz y tiempo detenido
 
-  constructor({ style = "punos", meta = {}, threat = 0, met = [] } = {}) {
+  constructor({ style = "punos", meta = {}, threat = 0, met = [], ally = "cometa" } = {}) {
+    this.ally = ALLIES[ally] ? ally : "cometa";
     const lvl = id => meta[id] || 0;
     this.style = style; this.meta = meta; this.threat = threat; this.met = new Set(met);
     this.strength = lvl("fuerza") * .05;
@@ -256,10 +266,10 @@ class Run {
   bubble(who, text, t = 2.2) { this.event("bubble", who, 0, 0, who, { text, who, t }); }
   /** Guarda la partida al entrar en una sala, para poder continuarla otro día. */
   snapshot() {
-    const h = this.hero; return { v: 1, style: this.style, threat: this.threat, meta: this.meta, met: [...this.met], door: { ...this.door, age: 0 }, room: this.room - 1, credits: this.credits, coresWon: this.coresWon, boons: [...this.boons], perks: [...this.perks], time: this.time, kills: this.kills, stats: this.stats, rescueSeen: this.rescueSeen, hero: { hp: h.hp, maxHp: h.maxHp, lives: h.lives, charge: h.charge, limit: h.limit } };
+    const h = this.hero; return { v: 1, ally: this.ally, call: this.call, style: this.style, threat: this.threat, meta: this.meta, met: [...this.met], door: { ...this.door, age: 0 }, room: this.room - 1, credits: this.credits, coresWon: this.coresWon, boons: [...this.boons], perks: [...this.perks], time: this.time, kills: this.kills, stats: this.stats, rescueSeen: this.rescueSeen, hero: { hp: h.hp, maxHp: h.maxHp, lives: h.lives, charge: h.charge, limit: h.limit } };
   }
   static resume(s) {
-    const r = new Run(s); Object.assign(r, { credits: s.credits, coresWon: s.coresWon, time: s.time, kills: s.kills, room: s.room, rescueSeen: s.rescueSeen, boons: new Map(s.boons.filter(b => boonById[b[0]])), perks: new Set(s.perks) }); Object.assign(r.stats, s.stats); Object.assign(r.hero, s.hero);
+    const r = new Run(s); Object.assign(r, { credits: s.credits, coresWon: s.coresWon, time: s.time, kills: s.kills, room: s.room, call: s.call || 0, rescueSeen: s.rescueSeen, boons: new Map(s.boons.filter(b => boonById[b[0]])), perks: new Set(s.perks) }); Object.assign(r.stats, s.stats); Object.assign(r.hero, s.hero);
     if (r.perks.has("boots")) r.hero.maxCd.dash *= .5; if (r.perks.has("storm")) r.hero.maxCd.shock = 3; r.events = []; r.enterRoom(s.door); return r;
   }
   val(id) { const b = this.boons.get(id); return b === undefined ? 0 : boonValue(boonById[id], b); }
@@ -278,7 +288,7 @@ class Run {
     this.room++;
     this.door = door; this.reward = door.reward; this.hard = !!door.hard; this.type = door.type;
     this.stage = "enter"; this.stageTime = 0; this.roomTime = 0; this.fade = 1;
-    this.enemies = []; this.shots = []; this.tells = []; this.zones = []; this.timers = []; this.doors = []; this.pickup = null; this.props = []; this.corpse = null; this.civils = []; this.guest = null; this.roomHurt = false; this.rescue = !!door.rescue;
+    this.enemies = []; this.shots = []; this.tells = []; this.zones = []; this.timers = []; this.doors = []; this.pickup = null; this.props = []; this.corpse = null; this.civils = []; this.guest = null; this.helper = this.halo = null; this.stasis = 0; this.roomHurt = false; this.rescue = !!door.rescue;
     this.pack = 0; this.packs = []; this.bossName = ""; this.bossMax = 1; this.hazard = 0;
     const h = this.hero;
     Object.assign(h, { x: 320, y: this.room === 1 ? 225 : 286, invuln: .6, dashing: 0, attack: 0, hurtTime: 0, dashes: h.maxDashes, push: 0, over: false, strain: 0, counter: 0, limit: Math.max(60, h.limit) });
@@ -474,13 +484,13 @@ class Run {
       return;
     }
     this.updateHero(dt, input);
-    for (const e of this.enemies) if (e.hp > 0) this.updateFoe(e, dt);
+    this.updateHelper(dt); for (const e of this.enemies) if (e.hp > 0) this.updateFoe(e, dt * this.flow(e));
     this.updateShots(dt); this.updateZones(dt); this.updateProps(dt); this.updateCivils(dt); this.updateFlair(dt); if (this.guest) { this.guest.t += dt; const a = this.guest.anim; if (a && (a.t += dt) >= a.dur) this.guest.anim = null; }
     for (const t of this.timers) t.t -= dt;
     const due = this.timers.filter(t => t.t <= 0); this.timers = this.timers.filter(t => t.t > 0); due.forEach(t => t.run());
     this.enemies = this.enemies.filter(e => e.hp > 0);
     this.tells = this.tells.filter(t => !t.owner || t.owner.hp > 0);
-    for (const t of [...this.tells]) { t.progress += dt * (t.owner ? this.pace(t.owner) : 1) / t.duration; if (t.progress >= 1) t.resolve(); }
+    for (const t of [...this.tells]) { t.progress += dt * (t.owner ? this.pace(t.owner) * this.flow(t.owner) : 1) / t.duration; if (t.progress >= 1) t.resolve(); }
     this.tells = this.tells.filter(t => t.progress < 1);
     if (this.hero.hp <= 0) return this.fall();
     if (this.stage === "fight") this.updateFight(dt);
@@ -728,7 +738,9 @@ class Run {
     if (e.kind === "boss" || e.armor > 0) return this.chill(e, t * 2);
     e.frozen = Math.max(e.frozen, t); this.chill(e, t + 1.5); this.cancel(e); this.event("ice", e, e.radius);
   }
-  pace(e) { return e.chill > 0 ? (e.kind === "boss" ? .82 : .6) : 1; }
+  pace(e) { return (e.chill > 0 ? (e.kind === "boss" ? .82 : .6) : 1) * (e.inked > 0 ? (e.kind === "boss" ? .85 : .55) : 1); }
+  /** Con el tiempo detenido, los rivales casi no avanzan; los jefes van a cámara lenta. */
+  flow(e) { return this.stasis > 0 ? (e.boss || e.kind === "boss" || e.kind === "rival" ? .4 : .06) : 1; }
   chain(from, jumps, dmg) {
     const seen = new Set([from]); let at = from;
     if (this.has("superconductor") && from.chill > 0) jumps++;
@@ -754,6 +766,7 @@ class Run {
     }
     let mul = 1 + (this.perks.has("power") ? .35 : 0) + this.strength + (h.over ? .25 : 0);
     if (h.counter > 0 && direct) { mul *= 1.6; h.counter = 0; this.event("counter", e, e.radius, 0, e, { foe: e }); this.freeze = Math.max(this.freeze, .06); }
+    if (e.inked > 0) mul *= 1.2;
     if (e.burnT > 0 && src !== "burn") mul *= 1 + this.val("fogon_passive") / 100;
     let dmg = Math.max(1, Math.round(amount * (src === "hazard" ? 1 : mul))), done = 0;
     e.flashTime = src === "burn" ? .03 : .07; e.flash = src !== "burn";
@@ -802,7 +815,7 @@ class Run {
   bullet(kind, at, dir, speed, r, damage, hits = 1) { this.shots.push({ kind, x: at.x, y: at.y, vx: Math.cos(dir) * speed, vy: Math.sin(dir) * speed * Rt, r, damage, hits, touched: new Set }); }
   updateShots(dt) {
     const live = [], all = this.shots; this.shots = [];
-    for (const s of all) if (this.moveShot(s, dt)) live.push(s);
+    for (const s of all) if (this.moveShot(s, s.kind === "enemy" && this.stasis > 0 ? dt * .08 : dt)) live.push(s);
     this.shots = live.concat(this.shots);
   }
   moveShot(s, dt) {
@@ -873,7 +886,7 @@ class Run {
     e.open = Math.max(0, e.open - dt); if (e.kind === "escudo" && e.guard <= 0 && e.open <= 0) { e.guard = 70; this.event("guardup", e); }
     e.flashTime -= dt; e.flash = e.flash && e.flashTime > 0; e.attack = Math.max(0, e.attack - dt / .24); e.moving = false;
     if (e.burnT > 0) { e.burnT -= dt; e.burnTick -= dt; if (e.burnTick <= 0) { e.burnTick += .5; this.hit(e, e.burnDps * .5, { src: "burn" }); if (e.hp <= 0) return; } }
-    e.chill = Math.max(0, e.chill - dt); e.stun = Math.max(0, e.stun - dt);
+    e.chill = Math.max(0, e.chill - dt); e.inked = Math.max(0, (e.inked || 0) - dt); e.stun = Math.max(0, e.stun - dt);
     if (e.knockback > 2) {
       Yt(e, e.direction, e.knockback * dt); const x = e.x, y = e.y; Ft(e);
       const wall = Math.hypot(e.x - x, e.y - y) > .05 || this.collide(e);
@@ -957,6 +970,46 @@ class Run {
       this.after(3.2, () => { if (this.guest === g) { this.event("blink", g, 12); this.guest = null; } });
     });
   }
+  /* ---------- refuerzos ---------- */
+  callAlly() {
+    const h = this.hero, d = ALLIES[this.ally];
+    if (this.call > 0 || this.helper || this.stage !== "fight" || !this.enemies.length) return this.event("denied", h, 0, 0, h, { ally: true });
+    const side = h.x > 320 ? -1 : 1, g = this.helper = { kind: "ally", id: this.ally, x: h.x + side * 46, y: h.y + 3, facing: -side, t: 0, plan: [], moving: false };
+    this.call = CALL_TIME; Ft(g); this.stats.calls++; this.addFlair("ally", 9); this.event("assist", g, 60, 0, g, { ally: g.id }); this.bubble(g, pickOne(d.lines), 1.9); this[g.id + "Plan"](g);
+  }
+  updateHelper(dt) {
+    if (this.stage === "fight" && this.enemies.length && !this.helper) this.call = Math.max(0, this.call - dt);
+    if (this.buffer.ally > 0) { this.buffer.ally = 0; this.callAlly(); }
+    this.stasis = Math.max(0, this.stasis - dt); if (this.halo) this.updateHalo(dt);
+    const g = this.helper; if (!g) return; g.t += dt;
+    if (g.anim && (g.anim.t += dt) >= g.anim.dur) g.anim = null;
+    while (g.plan.length && g.t >= g.plan[0][0]) g.plan.shift()[1]();
+    if (g.t > ALLIES[g.id].stay || this.stage !== "fight" && g.t > .8 && !g.plan.length || this.stage === "finale") { this.event("blink", g, 12); this.helper = null; }
+  }
+  /** El rival vivo más cercano al héroe; prefiere a los que cumplen `first` */
+  nearest(first = () => true) { const h = this.hero, by = (a, b) => St(h, a) - St(h, b), live = this.enemies.filter(e => e.hp > 0); return live.filter(first).sort(by)[0] || live.sort(by)[0]; }
+  cometaPlan(g) {
+    for (const t of [.55, 1.35, 2.15]) g.plan.push([t, () => {
+      const e = this.nearest(), dir = e ? At(g, e) : g.facing > 0 ? 0 : Math.PI, inside = p => St(g, p) < 235 && Math.abs(Math.atan2(Math.sin(At(g, p) - dir), Math.cos(At(g, p) - dir))) < .62 || St(g, p) < 34;
+      g.facing = Math.cos(dir) < 0 ? -1 : 1; this.pose(g, "cast", .5, dir); this.event("gale", g, 235, 0, g, { dir });
+      this.shots = this.shots.filter(s => s.kind !== "enemy" || !inside(s)); for (const o of [...this.enemies]) if (o.hp > 0 && inside(o)) { this.hit(o, 15, { src: "assist" }); this.shove(o, dir, 430, true); }
+    }]);
+  }
+  farolPlan(g) { g.plan.push([.45, () => { const h = this.hero; this.pose(g, "slam", .5); this.halo = { x: h.x, y: h.y, r: 84, t: 5.2, tick: 0, heal: 0 }; this.event("halo", this.halo, 84); }]); }
+  updateHalo(dt) {
+    const q = this.halo, h = this.hero; q.t -= dt; q.tick -= dt;
+    this.shots = this.shots.filter(s => { if (s.kind !== "enemy" || St(s, q) > q.r) return true; this.event("spark", s, 5); return false; });
+    if (q.tick <= 0) { q.tick = .5; if (St(h, q) < q.r && q.heal < 8 && h.hp < h.maxHp) { q.heal++; this.heal(1); } for (const e of [...this.enemies]) if (e.hp > 0 && St(e, q) < q.r + e.radius) this.hit(e, 5, { src: "assist" }); }
+    if (q.t <= 0 || this.stage !== "fight") this.halo = null;
+  }
+  tintaPlan(g) {
+    for (let i = 0; i < 4; i++) g.plan.push([.5 + i * .55, () => {
+      const e = this.nearest(e => !(e.inked > 0)); if (!e) return; const at = { x: e.x, y: e.y }; g.facing = e.x < g.x ? -1 : 1; this.pose(g, i % 2 ? "cross" : "heavy", .42, 0); this.event("splat", at, 46, 0, g);
+      for (const o of [...this.enemies]) if (o.hp > 0 && St(o, at) < 46 + o.radius) { o.inked = 5; this.hit(o, 16, { src: "assist" }); }
+    }]);
+  }
+  tictacPlan(g) { g.plan.push([.6, () => { this.pose(g, "power", .6); this.stasis = 3; this.event("stasis", g, 330); }]); }
+
   bossAttack(e) {
     const h = this.hero, rage = e.hp < e.maxHp * .5, dir = At(e, h), t = rage ? .6 : .78;
     if (rage && !e.raged) {   // segunda fase: grito, onda y refuerzos
