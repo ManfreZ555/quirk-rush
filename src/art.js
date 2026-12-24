@@ -66,23 +66,114 @@ function drawLaser(put, time, moving, attack) {
 }
 Object.assign(zi, { bomb: drawBomb, laser: drawLaser });
 
-/* ---------- Hoja de sprites: normal, golpe, élite y congelado ---------- */
+/* ---------- Cabezas de los personajes nuevos ---------- */
+Object.assign(pi, { "1": "#f7d3bd", "2": "#e0a08e", "3": "#ff8be0", "4": "#ffd6f3", "5": "#b04fc0", "6": "#1a1230", "7": "#2c2148", "8": "#463468" });
+const HEAD_PRISMA = ft(`
+.........########
+......###UPPPPPP##
+....##UUUUPPPPPPPP#
+...#UUUUUUUPP4PPPPU#
+..#UUuUUUUUUPP4PPUUU#
+.##UuuUUUUUUUPPPUUuU#
+#34#uuUUuUUUUUUUuUuu#
+#33#uUUuuUUuUUUuu#12#
+.##uuUu#uUu#Uuu#11##
+..#uUu#1#u#1uu#aW#1#
+..#uUu#2#p#u11W#53W1#
+..#uuu#22##111W#53#11#
+..#uuUu#2211111111111#
+...#uuUu#221111111##
+...#uuuUu##221122#
+....#uuuUu#.######
+.....######
+`), HEAD_SOMBRA = ft(`
+.........######
+.......##777888##
+.....##6777788888#
+....#66777778888#8#
+...#667777777888##8#
+..#6677777######8#8#
+..#667777#666666####
+..#66777#6666666666#
+..#66777#66RR66RRr6#
+..#66777#66RYY66RYr#
+..#667777#666666666#
+...#66777#66666666#
+...#667777########
+....#66777777888#
+....#6667777788#
+.....###########
+`), HEAD_ESCUDO = ft(`
+........#########
+.....###ggGGGGGG##
+....#ggggGGGwwGGGG#
+...#ggggGGGGGGwwGGG#
+..#gggggGGGGGGGGGGG#
+..#ggggg############
+..#gggg#dtttcccmmMM#
+..#gggg#dddttttccmm#
+..#gggg#ddddtttttcc#
+..#ggggg###########
+..#gggggg#kknnnnn#
+...#ggggg#knnnnnn#
+...#gggggg#knnnn#
+....##gggg######
+......######
+`), KNOT = ft(`
+.###
+#343#
+#335#
+.###
+`);
+
+/* ---------- Trajes y personajes que comparten esqueleto ---------- */
+const SUITS = {
+  cenit: {}, brasa: { accent: { d: "#5c1a1a", t: "#a8321f", c: "#e2542a", m: "#ff8a3d", M: "#ffe0a8" }, suit: { k: "#1e1420", n: "#33202c", b: "#4e3040", s: "#7d5460", l: "#b98a8a" } },
+  neon: { accent: { d: "#4a1050", t: "#8a1f8f", c: "#d13bc4", m: "#ff6fe0", M: "#ffe0fa" }, suit: { k: "#121032", n: "#1d1c52", b: "#2f2f7c", s: "#5358b8", l: "#8f95ea" } },
+  nieve: { accent: { d: "#1f4f8f", t: "#3d8fd6", c: "#6fc0f2", m: "#a9e6ff", M: "#ffffff" }, suit: { k: "#4a5a80", n: "#7488b4", b: "#a3b6da", s: "#cddaf2", l: "#f1f6ff" } },
+  oro: { accent: { d: "#5a3a10", t: "#a86f1a", c: "#e0a92c", m: "#ffd34c", M: "#fff6c8" }, suit: { k: "#1c1630", n: "#2f2648", b: "#483a68", s: "#75619a", l: "#a894cc" } },
+  prisma: { accent: { d: "#4b1f66", t: "#8a3fb0", c: "#d066d8", m: "#ff8be0", M: "#ffe2f8" }, suit: { k: "#4b4a78", n: "#7674a8", b: "#a5a4d2", s: "#d2d1f0", l: "#f5f4ff" } },
+  sombra: { accent: { d: "#2c0f2e", t: "#581e49", c: "#98274e", m: "#e23355", M: "#ff9aa8" }, suit: { k: "#120e22", n: "#1e1836", b: "#2c2148", s: "#463468", l: "#6a5290" } },
+  escudo: { accent: { d: "#5a3a10", t: "#9a5a1c", c: "#d98a2c", m: "#ffb84a", M: "#ffe7b0" }, suit: { k: "#20283a", n: "#33405a", b: "#4c5f80", s: "#7d92b4", l: "#b4c6de" } }
+};
+/** tail: tela con física (bufanda, coleta o capa) · back/up: de dónde cuelga */
+const SKINS = {
+  rush: { head: gi, tail: { back: 3, up: 23, len: 1, wide: 1 } },
+  prisma: { head: HEAD_PRISMA, suit: "prisma", tail: { back: 11, up: 32, len: .92, wide: .9, colors: ["#3b1f66", "#7a45c9", "#c58bff"] } },
+  sombra: { head: HEAD_SOMBRA, suit: "sombra", tail: { back: 3, up: 23, len: .8, wide: 1.1, colors: ["#581e49", "#98274e", "#e23355"] } },
+  escudo: { head: HEAD_ESCUDO, suit: "escudo", bulk: 1.1 }
+};
+const RIGGED = { hero: 1, rival: 1, sombra: 1, escudo: 1 };
+const look = { hero: "rush", costume: "cenit" };   // lo elige el jugador en la Base
+const skinOf = a => a.kind === "hero" ? a.skin || look.hero : a.kind === "rival" ? a.id : a.kind;
+const suitOf = a => { const worn = a.kind === "hero" ? a.costume || look.costume : "cenit"; return worn !== "cenit" ? worn : SKINS[skinOf(a)].suit || "cenit"; };
+
+/* ---------- Hoja de sprites: normal, golpe, élite y congelado; una por traje ---------- */
 const ELITE_TINT = { k: "#2b1420", n: "#4d2230", b: "#8a4a2c", s: "#c9812f", l: "#f2bd4b", w: "#ffe79a", v: "#3b1f66", r: "#6a35b8", e: "#9d57ee", R: "#c58bff", o: "#e3c2ff" };
 const ICE_TINT = { "#": "#17335e", k: "#1f4f8f", n: "#2b6cb3", b: "#3d8fd6", s: "#64b6f0", l: "#94d8ff", w: "#d3f3ff", W: "#ffffff" };
 const lightness = c => parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11;
-function buildSheet() {
+const sheets = {};
+function sheetOf(suit = "cenit") {
+  if (sheets[suit]) return sheets[suit];
   const canvas = document.createElement("canvas"); canvas.width = 8 * Math.max(...ye.map(p => p.w)); canvas.height = Te;
-  const c = canvas.getContext("2d"), ramp = ["#17335e", "#1f4f8f", "#2b6cb3", "#3d8fd6", "#64b6f0", "#94d8ff", "#d3f3ff"];
-  const tint = [k => pi[k], () => "#fffdf3", k => ELITE_TINT[k] || pi[k], k => ICE_TINT[k] || ramp[Math.min(6, Math.floor(lightness(pi[k]) / 37))]];
-  for (const { rows, top, w } of ye) rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== ".") tint.forEach((f, t) => { c.fillStyle = f(row[x]); c.fillRect(2 * t * w + x, top + y, 1, 1); c.fillRect((2 * t + 2) * w - x - 1, top + y, 1, 1); }); });
-  return canvas;
+  const c = canvas.getContext("2d"), ramp = ["#17335e", "#1f4f8f", "#2b6cb3", "#3d8fd6", "#64b6f0", "#94d8ff", "#d3f3ff"], { accent = {}, suit: cloth = {} } = SUITS[suit], heads = new Set(Object.values(SKINS).map(s => s.head));
+  for (const part of ye) {
+    const own = heads.has(part) ? accent : { ...accent, ...cloth }, base = k => own[k] || pi[k], { rows, top, w } = part;   // el pelo no cambia con el traje
+    const tint = [base, () => "#fffdf3", k => ELITE_TINT[k] || base(k), k => ICE_TINT[k] || ramp[Math.min(6, Math.floor(lightness(base(k)) / 37))]];
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== ".") tint.forEach((f, t) => { c.fillStyle = f(row[x]); c.fillRect(2 * t * w + x, top + y, 1, 1); c.fillRect((2 * t + 2) * w - x - 1, top + y, 1, 1); }); });
+  }
+  return sheets[suit] = canvas;
 }
-/** variant: 0 normal · 1 destello · 2 élite · 3 congelado */
-function drawActor(c, kind, x, y, time, facing, moving, attack, variant) {
-  Re ??= buildSheet();
-  c.save(); c.imageSmoothingEnabled = false; c.translate(Math.round(x), Math.round(y)); if (facing < 0) c.scale(-1, 1);
-  zi[kind](({ w, h, top }, px, py, flip) => c.drawImage(Re, (variant * 2 + (flip ? 1 : 0)) * w, top, w, h, px - (flip ? w : 0), py, w, h), time, moving, attack);
-  c.restore();
+
+/* ---------- Civiles: 14 × 24, cuatro vecinos distintos ---------- */
+const CIVIL_LOOKS = [["#c98a5a", "#5a3228", "#ffd34c", "#33405a"], ["#f7d3bd", "#e8ecff", "#7dffb0", "#4d2230"], ["#8f5638", "#1a1230", "#ff8be0", "#222544"], ["#e0a08e", "#c9602a", "#6fe3ff", "#3b1f66"]];
+function drawCivil(c, a, time) {
+  const [skin, hair, shirt, legs] = CIVIL_LOOKS[a.look], run = a.running, trapped = a.state === "trapped", joy = a.state === "free" && !run, k = run ? Math.sin(time * 18) * 3 : 0, bob = run ? Math.abs(Math.sin(time * 18)) * -2 : joy ? -Math.abs(Math.sin(time * 10)) * 5 : Math.round(Math.sin(time * 22) * .6), K = "#0d0c22";
+  const r = (color, x, y, w, h) => { c.fillStyle = color; c.fillRect(Math.round(a.x + (a.facing < 0 ? -x - w : x)), Math.round(a.y + y), w, h); }, y = Math.round(bob);
+  r(K, -5 - Math.min(0, k), -7, 5, 8); r(K, 0 + Math.min(0, k), -7, 5, 8); r(legs, -4 - Math.min(0, k), -7, 3, 6); r(legs, 1 + Math.min(0, k), -7, 3, 6);
+  r(K, -6, -16 + y, 12, 11); r(shirt, -5, -15 + y, 10, 9); r("#ffffff40", -5, -15 + y, 3, 9); r(K, -6, -26 + y, 13, 11); r(skin, -4, -24 + y, 10, 8); r(hair, -5, -25 + y, 11, 4); r(hair, -5, -24 + y, 3, 7); if (a.look === 1) r(hair, -8, -25 + y, 3, 9);
+  r(K, 1, -20 + y, 1, 2); r(K, 4, -20 + y, 1, 2); r(trapped ? "#7d1c3c" : "#8a3a3a", 2, -17 + y, 3, trapped ? 2 : 1);
+  if (trapped || joy) { const w = Math.round(Math.sin(time * 9) * 1.4); r(K, -10, -22 + y - w, 4, 8); r(K, 7, -22 + y + w, 4, 8); r(shirt, -9, -17 + y - w, 2, 3); r(shirt, 8, -17 + y + w, 2, 3); r(skin, -9, -21 + y - w, 2, 4); r(skin, 8, -21 + y + w, 2, 4); } else { r(K, -8, -15 + y, 4, 8); r(skin, -7, -14 + y, 2, 6); }
 }
 
 /* ---------- Retratos de los mentores (40 × 40) ---------- */
@@ -103,6 +194,7 @@ function portrait(id, frame = "") {
   return portraitCache[key] = canvas.toDataURL();
 }
 const FACES = {
+  prisma: { talk(r) { r("#5a1c22", 17, 22, 7, 3); r("#fffdf1", 18, 22, 5, 1); }, blink(r, K) { r("#f7d3bd", 13, 16, 5, 4); r("#f7d3bd", 22, 16, 5, 4); r(K, 13, 18, 5, 1); r(K, 22, 18, 5, 1); } },
   centella: { talk(r) { r("#5a1c22", 18, 23, 6, 3); r("#fffdf1", 19, 23, 4, 1); }, blink(r) { r("#c9862a", 13, 17, 6, 3); r("#c9862a", 23, 17, 6, 3); r("#fff7a9", 13, 20, 6, 1); r("#fff7a9", 23, 20, 6, 1); } },
   fogon: { talk(r) { r("#5a1c22", 16, 24, 9, 4); r("#fffdf1", 17, 24, 7, 1); r("#ff5b50", 19, 27, 3, 1); r("#ffdd59", 13, 0, 2, 2); r("#ffdd59", 26, 0, 2, 3); }, blink(r, K) { r("#b5744c", 14, 17, 3, 2); r("#b5744c", 24, 17, 3, 2); r(K, 14, 18, 3, 1); r(K, 24, 18, 3, 1); } },
   nevada: { talk(r) { r("#fffdf1", 9, 21, 23, 1); r("#d3f3ff", 34, 22, 2, 2); r("#fffdf1", 36, 20, 3, 2); r("#d3f3ff", 37, 17, 2, 2); }, blink(r, K) { r("#f3cdb8", 14, 16, 5, 3); r("#f3cdb8", 23, 16, 5, 3); r(K, 14, 18, 5, 1); r(K, 23, 18, 5, 1); } },
@@ -153,6 +245,15 @@ const PORTRAITS = {
     rows("#5a3596", 2, [[14, 26], [11, 29], [10, 30], [9, 31], [9, 31], [9, 31], [9, 31]]); rows("#9b5de5", 2, [[15, 23], [12, 23], [11, 20], [10, 16], [10, 14]]); r("#c58bff", 14, 3, 4, 1); r("#3b1f66", 7, 9, 26, 2); r("#7a45c9", 7, 9, 26, 1); r("#ffdd59", 18, 4, 4, 4); r("#c9862a", 18, 7, 4, 1);
     for (const [x, y] of [[1, 6], [34, 3], [35, 18], [2, 21]]) { r("#c58bff", x, y, 4, 4); r("#e9d4ff", x, y, 3, 1); r("#7a45c9", x, y + 3, 4, 1); }
   },
+  // Tu rival: coleta violeta, horquilla de cristal y media sonrisa
+  prisma(r, rows, K) {
+    rows("#3b1f66", 5, [[27, 33], [28, 36], [30, 38], [31, 39], [32, 40], [33, 40], [33, 40], [34, 40], [34, 40], [34, 40], [34, 40], [34, 40], [33, 40], [33, 40], [33, 39], [32, 39], [32, 38], [31, 37], [31, 36], [30, 34]]); rows("#7a45c9", 6, [[29, 34], [31, 36], [32, 37], [33, 38], [34, 38], [35, 39], [35, 39], [35, 39], [35, 38], [35, 38], [35, 38], [34, 37], [34, 36]]); r("#c58bff", 35, 10, 2, 5);
+    r("#7674a8", 3, 33, 33, 7); r("#d2d1f0", 6, 31, 27, 9); r("#f5f4ff", 6, 31, 27, 2); r("#d066d8", 12, 31, 3, 9); r("#d066d8", 24, 31, 3, 9); r("#ff8be0", 18, 33, 4, 5); r("#ffe2f8", 19, 33, 1, 3); r("#e0a08e", 15, 27, 9, 5); r("#f7d3bd", 15, 27, 6, 4);
+    rows("#3b1f66", 3, [[13, 26], [10, 29], [8, 31], [7, 32], [6, 33], [6, 33], [5, 33], [5, 33], [5, 33], [5, 33], [5, 33], [5, 33], [5, 33], [5, 33], [6, 33], [6, 33], [6, 32], [6, 31], [7, 31], [7, 30], [8, 12], [8, 11]]); rows("#7a45c9", 4, [[13, 26], [10, 28], [9, 29], [8, 28], [7, 26], [7, 22], [7, 17], [7, 14], [6, 12], [6, 11], [6, 10], [6, 10], [7, 10]]); rows("#c58bff", 5, [[14, 22], [12, 20], [11, 16], [10, 14]]); r("#ffd6f3", 15, 6, 4, 1);
+    rows("#f7d3bd", 12, [[13, 28], [12, 29], [11, 29], [11, 29], [11, 29], [11, 29], [11, 29], [11, 29], [11, 29], [12, 29], [12, 28], [13, 27], [14, 26], [16, 24]]); rows("#e0a08e", 15, [[27, 29], [27, 29], [27, 29], [27, 29], [27, 29], [26, 29], [25, 28], [23, 27], [21, 26], [19, 24]]);
+    rows("#7a45c9", 10, [[11, 30], [11, 30], [11, 24], [11, 21], [11, 18], [11, 14]]); rows("#3b1f66", 11, [[25, 31], [26, 31], [28, 31], [29, 31]]); r(K, 13, 16, 5, 1); r(K, 22, 16, 5, 1); r("#fffdf1", 13, 17, 5, 3); r("#fffdf1", 22, 17, 5, 3); r("#b04fc0", 15, 17, 3, 3); r("#b04fc0", 23, 17, 3, 3); r("#ff8be0", 16, 17, 1, 1); r("#ff8be0", 24, 17, 1, 1); r(K, 13, 14, 4, 1); r(K, 23, 13, 4, 1);
+    r("#d99f92", 19, 20, 2, 1); r("#8a3a3a", 17, 23, 6, 1); r("#8a3a3a", 23, 22, 1, 1); r("#ff8be0", 5, 8, 4, 4); r("#ffe2f8", 5, 8, 2, 2); r("#b04fc0", 7, 12, 2, 2);
+  },
   // Robot tendero: monitor viejo por cabeza, visera y sonrisa de píxeles
   chatarra(r, rows, K) {
     r("#222544", 6, 32, 28, 8); r("#576099", 9, 30, 22, 10); r("#ff5f80", 15, 32, 4, 3); r("#ff5f80", 21, 32, 4, 3); r("#c22f3f", 19, 33, 2, 1); r("#333965", 16, 27, 8, 4);
@@ -165,6 +266,132 @@ const PORTRAITS = {
 /* ---------- Iconos nuevos: 16 × 16, un carácter por píxel ---------- */
 const iconFrom = art => { let d = ""; art.trim().split("\n").forEach((row, y) => { for (const m of row.matchAll(/#+/g)) d += `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`; }); return d; };
 Object.assign(_t, Object.fromEntries(Object.entries({
+  gem: `
+................
+....########....
+...##..#...##...
+..##..##....##..
+.##...##.....##.
+.###############
+.##..##....##.##
+..##.##....#.##.
+...##.##..##.#..
+...##..#..#.##..
+....##.##.###...
+.....##.####....
+......######....
+.......####.....
+........##......
+................
+`,
+  cup: `
+................
+...##########...
+.##############.
+.#.########.#.#.
+.#.########.#.#.
+.#.########.#.#.
+.##.######.#.##.
+..###.####.###..
+.....######.....
+......####......
+.......##.......
+.......##.......
+.....######.....
+....########....
+....########....
+................
+`,
+  limit: `
+................
+.......##.......
+...#...##...#...
+..###......###..
+...#..####..#...
+.....######.....
+....########....
+.##.########.##.
+.##.########.##.
+....########....
+.....######.....
+...#..####..#...
+..###......###..
+...#...##...#...
+.......##.......
+................
+`,
+  civil: `
+................
+......####......
+.....######.....
+.....######.....
+......####......
+.#............#.
+.##..######..##.
+..############..
+...##########...
+.....######.....
+.....######.....
+.....######.....
+....###..###....
+....##....##....
+...###....###...
+................
+`,
+  lock: `
+................
+.....######.....
+....##....##....
+...##......##...
+...##......##...
+...##......##...
+..############..
+.##############.
+.##############.
+.######..######.
+.######..######.
+.#######.######.
+.##############.
+.##############.
+..############..
+................
+`,
+  tune: `
+................
+...##...........
+...##.....##....
+.##############.
+.##############.
+...##.....##....
+...##...........
+................
+...........##...
+.....##....##...
+.##############.
+.##############.
+.....##....##...
+...........##...
+................
+................
+`,
+  star: `
+................
+.......##.......
+.......##.......
+......####......
+......####......
+.##############.
+..############..
+...##########...
+....########....
+....########....
+...####..####...
+...###....###...
+..##........##..
+................
+................
+................
+`,
   bolt: `
 ................
 .........###....

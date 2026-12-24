@@ -1,38 +1,47 @@
 # Quirk Rush
 
-Roguelite de acción en pixel art, en español y para el navegador. Avanza por diez salas, elige puertas según su recompensa, combina los dones de cuatro mentores y derrota al Titán. Al caer conservas núcleos para mejorar en la Base.
+Roguelite de acción en pixel art, en español y para el navegador. Eres alumno de la Academia Cénit: patrulla once salas, rescata civiles, gana a tu rival en el Festival de Héroes, frena a la banda La Marea y derrota al Titán. Entre patrullas subes de licencia, cumples misiones y mejoras en la Base.
 
-![Combate en la azotea](docs/accion.gif)
+Inspirado en los animes de academias de héroes y en los roguelites de acción, con personajes, nombres e historia propios.
 
-![El Distrito Neón, con lluvia y suelo mojado](docs/captura.png)
+![Límite, definitiva y combate contra Prisma](docs/accion.gif)
+
+![Prisma contra Rush en el Festival de Héroes](docs/captura.png)
 
 ## Jugar
 
-Descarga `Quirk-Rush_v0.3.0.html` y ábrelo en el navegador. Es un solo archivo y funciona sin conexión.
+Descarga `Quirk-Rush_v0.4.0.html` y ábrelo en el navegador. Es un solo archivo y funciona sin conexión.
 
-| Acción | Teclado y ratón |
-| --- | --- |
-| Moverte | W A S D |
-| Ataque | Clic izquierdo o J |
-| Especial | Clic derecho o K |
-| Esquivar | Espacio |
-| Pulso | Q |
-| Definitiva | R |
-| Pausa | Esc |
+| Acción | Teclado y ratón | Mando |
+| --- | --- | --- |
+| Moverte | W A S D | Palanca izquierda |
+| Ataque | Clic izquierdo o J | X |
+| Especial | Clic derecho o K | Y |
+| Esquivar | Espacio | A |
+| Pulso | Q | B |
+| Límite | E | LB |
+| Definitiva | R | RT |
+| Pausa | Esc | Start |
 
 En el móvil aparecen una palanca y botones táctiles.
 
+- **Límite:** más fuerza y velocidad mientras dura la barra. Suéltalo en la zona dorada y estalla; si llega a cero, te hiere y te frena.
+- **Esquiva perfecta:** atraviesa un ataque al esquivar y tu próximo golpe será crítico.
+- **Rango de D a S:** variar los golpes da más créditos y más carga.
+- **Continuar:** la partida se guarda al entrar en cada sala.
+
 ## Editar
 
-- `src/sim.js`: reglas y equilibrio (mentores, dones, enemigos, salas, jefe y mejoras).
-- `src/art.js`: sprites, retratos e iconos.
-- `src/rig.js`: esqueleto del héroe, poses, bufanda con física y estirado de los personajes.
-- `src/fx.js`: tajos, explosiones, rayos, partículas, luces y cámara.
-- `src/render.js`: escena; convierte cada evento de las reglas en animación.
+- `src/sim.js`: reglas y equilibrio (mentores, dones, enemigos, salas, rival, jefe, misiones y mejoras).
+- `src/art.js`: sprites, trajes, civiles, retratos e iconos.
+- `src/rig.js`: esqueleto de héroes y villanos humanos, poses, bufanda con física y estirado de los personajes.
+- `src/fx.js`: tajos, explosiones, rayos, cristales, onomatopeyas, partículas, luces, cámara y calidad automática.
+- `src/render.js`: escena y bucle del juego; convierte cada evento de las reglas en animación.
 - `src/show.js`: portada viva, retratos que hablan, rótulos y pantallas finales.
-- `src/ui.js`: menús, controles y guardado. `src/extra.css`: estilos nuevos.
-- `Quirk-Rush_v0.2.0.html`: la versión anterior, para comparar.
-- `original/Quirk-Rush_v0.1.0.html`: la primera versión. Aporta la portada, la música, las fuentes y Phaser.
+- `src/ui.js`: menús, controles, mando, opciones y guardado. `src/extra.css`: estilos nuevos.
+- `assets/`: tus dos ilustraciones en AVIF, con el mismo aspecto y un peso ocho veces menor.
+- `Quirk-Rush_v0.2.0.html` y `Quirk-Rush_v0.3.0.html`: versiones anteriores, para comparar.
+- `original/Quirk-Rush_v0.1.0.html`: la primera versión. Aporta el logo, la música, los efectos y las fuentes.
 
 Con Node instalado, desde la carpeta del proyecto:
 
@@ -43,4 +52,4 @@ node tools/bot.mjs 60 .4 punos    # un bot juega 60 partidas por configuración 
 
 ## Licencias de terceros
 
-Phaser y eventemitter3 (MIT) y las fuentes Jersey 10, Silkscreen y Space Grotesk (SIL OFL 1.1). Los textos completos están al final del HTML.
+Las fuentes Jersey 10, Silkscreen y Space Grotesk (SIL OFL 1.1). Los textos completos están al final del HTML. Desde la v0.4.0 el juego ya no usa Phaser.

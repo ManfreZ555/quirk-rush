@@ -20,7 +20,7 @@ const cover = {
     } catch {}
   },
   tick(now) {
-    requestAnimationFrame(t => this.tick(t)); if (ui.home.hidden || document.hidden || now - this.last < 40) return; this.last = now; const c = this.c, im = this.image, t = now / 1e3;
+    requestAnimationFrame(t => this.tick(t)); if (ui.home.hidden || document.hidden || now - this.last < (quality.level ? 40 : 90)) return; this.last = now; const c = this.c, im = this.image, t = now / 1e3;
     c.clearRect(0, 0, 1672, 941);
     // bufanda: columnas desplazadas; los bordes de la zona se estiran para que no haya cortes
     for (let x = 1392; x < 1672; x += 4) { const k = Math.min(1, (x - 1392) / 170), dy = Math.round((Math.sin(t * 2.6 - x * .021) * 7 + Math.sin(t * 4.3 - x * .043) * 3) * k * k), a = 120, b = 176, e = 420, f = 486; c.drawImage(im, x, a, 4, b - a, x, a, 4, b - a + dy); c.drawImage(im, x, b, 4, e - b, x, b + dy, 4, e - b); c.drawImage(im, x, e, 4, f - e, x, e + dy, 4, f - e - dy); }
@@ -40,19 +40,24 @@ addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !ui.home
 /* ---------- Muñeco del héroe para la base y las pantallas finales ---------- */
 const doll = {
   a: { kind: "hero", x: 80, y: 74, facing: 1, moving: false, dashing: 0, hurtTime: 0, invuln: 0, chill: 0, burnT: 0, frozen: 0, charge: 0, anim: null }, scarf: null, fx: null, step: 0, wait: 0, last: 0,
-  mount() { this.scarf = new Scarf; this.a.anim = null; this.wait = .7; this.step = 0; this.shots = []; this.slashFx = null; if (!this.on) { this.on = true; requestAnimationFrame(t => this.tick(t)); } },
+  mount() { look.costume = save.costume; look.hero = STYLES[save.style].hero; this.scarf = new Scarf(clothOf(this.a)); this.spikes = []; this.lance = null; this.a.anim = null; this.wait = .7; this.step = 0; this.shots = []; this.slashFx = null; if (!this.on) { this.on = true; requestAnimationFrame(t => this.tick(t)); } },
+  /** Figurín quieto para la ficha de cada traje */
+  stand(el, costume) { const a = { ...this.a, costume, x: 0, y: 0, facing: 1 }, v = visualOf(a), c = el.getContext("2d"), pose = compose(a, v, .8, ""), cloth = new Scarf(clothOf(a)); c.imageSmoothingEnabled = false; for (let i = 0; i < 40; i++) cloth.update(el.width / 2 + 4, 29, 1, 60, .03, i * .03); cloth.draw(c); blit(c, v, "hero", el.width / 2 + 4, 52, { image: bakeEdge(v, "#0a0823") }); },
   tick(now) {
     const el = ui.panel.querySelector("canvas[data-hero]"); if (!el) { this.on = false; return; } requestAnimationFrame(t => this.tick(t));
-    const dt = Math.min(.05, (now - this.last) / 1e3 || .016), t = now / 1e3, a = this.a, c = el.getContext("2d"), mode = el.dataset.hero; this.last = now; a.y = el.height - 6; c.imageSmoothingEnabled = false; c.clearRect(0, 0, el.width, el.height);
+    const dt = Math.min(.05, (now - this.last) / 1e3 || .016), t = now / 1e3, a = this.a, c = el.getContext("2d"), mode = el.dataset.hero; this.last = now; a.y = el.height - 6; a.x = el.width * (STYLES[mode] ? .4 : .5); c.imageSmoothingEnabled = false; c.clearRect(0, 0, el.width, el.height);
     if (a.anim && (a.anim.t += dt) >= a.anim.dur) a.anim = null; const act = (id, dur) => { a.anim = { id, t: 0, dur, dir: 0 }; };
-    if ((mode === "punos" || mode === "canon") && (this.wait -= dt) <= 0) {
+    if (STYLES[mode] && (this.wait -= dt) <= 0) {
+      if (mode === "prisma") { const s = this.step++ % 3; act(["jab", "cross", "cast"][s], s === 2 ? .42 : .28); if (s === 2) for (let i = 0; i < 3; i++) this.spikes.push({ x: a.x + 28 + i * 19, t: -.05 - i * .07, seed: i }); else this.lance = { t: 0 }; this.wait = s === 2 ? 1.5 : .3; } else
       if (mode === "punos") { const s = this.step++ % 3; act(["jab", "cross", "heavy"][s], s === 2 ? .42 : .28); this.slashFx = { t: 0, side: s === 1 ? -1 : 1, heavy: s === 2 }; this.wait = s === 2 ? 1.5 : .3; }
       else { act(this.step++ % 2 ? "shootB" : "shootA", .2); this.shots.push({ x: a.x + 24 }); this.wait = this.step % 4 ? .22 : 1.2; }
     }
     const v = visualOf(a), won = mode === "won", lost = mode === "lost"; updateVisual(a, dt, false); v.pose = won ? v.pose + dt : 0; if (lost) a.hurtTime = .05; else a.hurtTime = 0;
     if (won) for (let i = 0; i < 14; i++) { const q = i / 14 * 6.283 + t * .35, w = .1; poly(c, [[a.x, 42], [a.x + Math.cos(q) * 130, 42 + Math.sin(q) * 130], [a.x + Math.cos(q + w * 2) * 130, 42 + Math.sin(q + w * 2) * 130]].map(p => [p[0], Math.min(p[1], 80)]), i % 2 ? "#ffd03426" : "#19ffdc1f"); }
-    oval(c, a.x, a.y, 17, "#06041a99", 0, .38); dashes(c, a.x, a.y, 17, lost ? "#ff5b74" : MINT, 8, t * .6, 1, .6);
-    const pose = compose(a, v, t, won ? "won" : ""), lean = lost ? -.12 : pose.lean, sy = lost ? .86 + Math.sin(t * 3) * .015 : pose.sy; this.scarf.update(a.x + lean * 23, a.y - pose.lift - 23 * sy, 1, 0, dt, t); this.scarf.draw(c); blit(c, v, "hero", a.x, a.y - pose.lift, { sx: pose.sx, sy, lean });
+    oval(c, a.x, a.y, 17, "#06041a99", 0, .38); dashes(c, a.x, a.y, 17, lost ? "#ff5b74" : toneOf(a), 8, t * .6, 1, .6);
+    const pose = compose(a, v, t, won ? "won" : ""), lean = lost ? -.12 : pose.lean, sy = lost ? .86 + Math.sin(t * 3) * .015 : pose.sy; const hang = SKINS[skinOf(a)].tail; this.scarf.update(a.x + lean * hang.up + 3 - hang.back, a.y - pose.lift - hang.up * sy, 1, 0, dt, t); this.scarf.draw(c); blit(c, v, "hero", a.x, a.y - pose.lift, { sx: pose.sx, sy, lean, image: bakeEdge(v, "#0a0823") });
+    if (this.lance && (this.lance.t += dt / .2) < 1) { const q = easeOut(clamp01(this.lance.t * 3)), w = 7 * (1 - clamp01((this.lance.t - .5) * 2)), X = a.x + 14, Y = a.y - 16; poly(c, [[X, Y], [X + 18, Y - w - 1], [X + 62 * q, Y], [X + 18, Y + w + 1]], "#0d0c22"); poly(c, [[X, Y], [X + 18, Y - w], [X + 60 * q, Y], [X + 18, Y + w]], RAMP.prisma[2]); poly(c, [[X + 14, Y - w * .6], [X + 58 * q, Y], [X + 16, Y]], "#fff"); }
+    this.spikes = this.spikes.filter(s => (s.t += dt * 1.9) < 1); for (const s of this.spikes) if (s.t > 0) crystal(c, s.x, a.y + 1, 5, 27 * easeOut(clamp01(s.t * 5)) * (1 - clamp01((s.t - .6) / .4)), 3, RAMP.prisma);
     if (this.slashFx && (this.slashFx.t += dt / (this.slashFx.heavy ? .28 : .2)) < 1) slash(c, a.x, a.y - 13, 0, this.slashFx.heavy ? 50 : 42, this.slashFx.heavy ? 1.5 : 1.15, this.slashFx.side, this.slashFx.t, RAMP.mint, this.slashFx.heavy);
     this.shots = this.shots.filter(s => (s.x += dt * 330) < el.width + 12); for (const s of this.shots) { for (let i = 4; i > 0; i--) box(c, RAMP.mint[i > 2 ? 4 : 3], s.x - i * 5, a.y - 18, 5, 3); oval(c, s.x, a.y - 17, 5, RAMP.mint[4], 0, 1); oval(c, s.x, a.y - 17, 4, RAMP.mint[2], 0, 1); oval(c, s.x - 1, a.y - 18, 2, "#fff", 0, 1); }
     if (won) for (let i = 0; i < 22; i++) { const y = (t * (24 + i % 5 * 7) + i * 23) % 96 - 6; box(c, ["#ffd034", "#19ffdc", "#ff5b74", "#c58bff"][i % 4], (i * 37) % el.width + Math.sin(t * 3 + i) * 4, y, 2, Math.sin(t * 9 + i) > 0 ? 3 : 1); }
@@ -71,6 +76,16 @@ const talk = {
       if (--blink < 0) blink = 40 + Math.random() * 50; const frame = blink < 3 ? "blink" : n < text.length && tick % 4 < 2 ? "talk" : ""; const src = portrait(face.dataset.face, frame); if (face.src !== src) face.src = src;
     }, 45);
   }
+};
+
+/* ---------- Plano de cine: la definitiva y el cara a cara del Festival ---------- */
+const cutin = {
+  el: Object.assign(document.createElement("div"), { id: "cutin", hidden: true }),
+  face: id => id === "rush" ? `<div class="art rush"></div>` : `<div class="art pixel"><img src="${portrait(id)}" alt=""></div>`,
+  open(html, kind) { this.el.className = kind; this.el.innerHTML = html; this.el.hidden = false; },
+  ult(id) { this.open(`<div class="lane" style="--tone:${HEROES[id].color}"><i></i>${this.face(id)}<strong>${id === "rush" ? "IMPACTO CÉNIT" : "CORONA DE CRISTAL"}</strong></div>`, "ult"); },
+  duel(a, b) { this.open([a, b].map((id, i) => `<div class="lane ${i ? "right" : "left"}" style="--tone:${HEROES[id].color}"><i></i>${this.face(id)}<strong>${HEROES[id].name.toUpperCase()}</strong></div>`).join("") + `<b class="vs">VS</b>`, "duel"); },
+  hide() { this.el.hidden = true; }
 };
 
 /* ---------- Rótulo de cine para jefes y zonas ---------- */
