@@ -1,0 +1,750 @@
+[gd_resource type="Resource" script_class="Catalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/catalog.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/mentor_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/boon_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/data/style_data.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/data/hero_data.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/data/ally_data.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/data/foe_data.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/data/costume_data.gd" id="11"]
+
+[sub_resource type="Resource" id="mentor_centella"]
+script = ExtResource("2")
+id = &"centella"
+title = "Doña Centella"
+tag = "Heroína n.º 7 · Electricidad"
+color = Color(1, 0.86667, 0.34902, 1)
+icon = &"bolt"
+first_line = "Tejo rayos desde antes de que nacieras, criatura. Toma, abrígate con esto."
+low_line = "¡Estás más apagado que mi tostadora! Ten, chispa de emergencia."
+back_line = "¿Otra vez de vuelta? Bien. Los cables también se pelan antes de funcionar."
+lines = PackedStringArray("Un rayo nunca pregunta por dónde: salta y ya.", "Si se juntan, mejor. Así con uno los saludas a todos.", "Endereza la espalda. La corriente entra por los pies.", "Este punto se llama «nudo de tormenta». No lo sueltes.")
+
+[sub_resource type="Resource" id="mentor_fogon"]
+script = ExtResource("2")
+id = &"fogon"
+title = "Chef Fogón"
+tag = "Héroe n.º 12 · Fuego"
+color = Color(1, 0.49804, 0.24706, 1)
+icon = &"flame"
+first_line = "¡Bienvenido a mi cocina! Hoy el plato del día son robots a la brasa."
+low_line = "Te sirvieron crudo, ¿eh? Vamos a subirte el fuego."
+back_line = "Se te quemó la receta anterior. Mejor: ahora ya sabes a qué huele."
+lines = PackedStringArray("Fuego lento, muchacho. Que sufran ellos.", "La paciencia es un ingrediente. El otro es muchísima gasolina.", "¡Sal, pimienta y quemaduras de tercer grado!", "Nunca abras el horno antes de tiempo. Excepto ahora.")
+
+[sub_resource type="Resource" id="mentor_nevada"]
+script = ExtResource("2")
+id = &"nevada"
+title = "Nevada"
+tag = "Heroína n.º 9 · Hielo"
+color = Color(0.56078, 0.86275, 1, 1)
+icon = &"snow"
+first_line = "Hola. Hablo poco. El frío hace el resto."
+low_line = "Respira. Cuenta hasta tres. Yo los dejo quietos mientras."
+back_line = "Te vi caer. Fue… lento. Casi bonito."
+lines = PackedStringArray("Nadie apunta bien con los dedos congelados.", "La prisa es de ellos. La calma es tuya.", "Shhh. Escucha cómo crujen.", "Traje una bufanda de repuesto. Y esto.")
+
+[sub_resource type="Resource" id="mentor_contrapeso"]
+script = ExtResource("2")
+id = &"contrapeso"
+title = "Contrapeso"
+tag = "Héroe retirado · Gravedad"
+color = Color(0.77255, 0.5451, 1, 1)
+icon = &"weight"
+first_line = "Treinta años moviendo grúas. Todo pesa, chico. Hasta el orgullo."
+low_line = "Te veo cargado. Pásame ese peso y lánzaselo a ellos."
+back_line = "Caer es solo gravedad. Levantarse es técnica."
+lines = PackedStringArray("Los muros también pelean, si sabes presentarlos.", "Dobla las rodillas. Ahora dobla la azotea.", "Dame una palanca… no, mejor dame tu puño.", "Lo que sube, baja. Procura que baje encima de alguien.")
+
+[sub_resource type="Resource" id="boon_centella_attack"]
+script = ExtResource("3")
+id = &"centella_attack"
+title = "Nudillos voltaicos"
+mentors = Array[StringName]([&"centella"])
+slot = "attack"
+base = 6.0
+text = "Tu ataque salta a 2 rivales cercanos por {v} de daño."
+
+[sub_resource type="Resource" id="boon_centella_special"]
+script = ExtResource("3")
+id = &"centella_special"
+title = "Lanza trueno"
+mentors = Array[StringName]([&"centella"])
+slot = "special"
+base = 16.0
+text = "El especial salta a 3 rivales por {v} de daño."
+
+[sub_resource type="Resource" id="boon_centella_dash"]
+script = ExtResource("3")
+id = &"centella_dash"
+title = "Paso de trueno"
+mentors = Array[StringName]([&"centella"])
+slot = "dash"
+base = 20.0
+text = "Al esquivar cae un rayo donde estabas: {v} de daño."
+
+[sub_resource type="Resource" id="boon_centella_shock"]
+script = ExtResource("3")
+id = &"centella_shock"
+title = "Pulso estático"
+mentors = Array[StringName]([&"centella"])
+slot = "shock"
+base = 15.0
+text = "Cada rival alcanzado por el pulso descarga {v} de daño en otros 2."
+
+[sub_resource type="Resource" id="boon_centella_passive"]
+script = ExtResource("3")
+id = &"centella_passive"
+title = "Sobretensión"
+mentors = Array[StringName]([&"centella"])
+slot = "passive"
+base = 25.0
+text = "La definitiva se carga un {v} % más rápido."
+
+[sub_resource type="Resource" id="boon_fogon_attack"]
+script = ExtResource("3")
+id = &"fogon_attack"
+title = "Puño a la parrilla"
+mentors = Array[StringName]([&"fogon"])
+slot = "attack"
+base = 7.0
+text = "Tu ataque quema: {v} de daño por segundo durante 3 s."
+
+[sub_resource type="Resource" id="boon_fogon_special"]
+script = ExtResource("3")
+id = &"fogon_special"
+title = "Flambeado"
+mentors = Array[StringName]([&"fogon"])
+slot = "special"
+base = 20.0
+text = "El especial explota en cada rival: {v} de daño en área."
+
+[sub_resource type="Resource" id="boon_fogon_dash"]
+script = ExtResource("3")
+id = &"fogon_dash"
+title = "Rastro ardiente"
+mentors = Array[StringName]([&"fogon"])
+slot = "dash"
+base = 16.0
+text = "Al esquivar dejas fuego en el suelo: {v} de daño por segundo."
+
+[sub_resource type="Resource" id="boon_fogon_shock"]
+script = ExtResource("3")
+id = &"fogon_shock"
+title = "Horno abierto"
+mentors = Array[StringName]([&"fogon"])
+slot = "shock"
+base = 12.0
+text = "El pulso quema: {v} de daño por segundo durante 4 s."
+
+[sub_resource type="Resource" id="boon_fogon_passive"]
+script = ExtResource("3")
+id = &"fogon_passive"
+title = "Punto de ebullición"
+mentors = Array[StringName]([&"fogon"])
+slot = "passive"
+base = 20.0
+text = "Los rivales quemados reciben un {v} % más de daño."
+
+[sub_resource type="Resource" id="boon_nevada_attack"]
+script = ExtResource("3")
+id = &"nevada_attack"
+title = "Golpe bajo cero"
+mentors = Array[StringName]([&"nevada"])
+slot = "attack"
+base = 15.0
+text = "Tu ataque enfría (ralentiza un 40 %) y hace un {v} % más de daño."
+
+[sub_resource type="Resource" id="boon_nevada_special"]
+script = ExtResource("3")
+id = &"nevada_special"
+title = "Témpano"
+mentors = Array[StringName]([&"nevada"])
+slot = "special"
+base = 0.9
+in_seconds = true
+text = "El especial congela durante {v} s. A los jefes los enfría."
+
+[sub_resource type="Resource" id="boon_nevada_dash"]
+script = ExtResource("3")
+id = &"nevada_dash"
+title = "Estela helada"
+mentors = Array[StringName]([&"nevada"])
+slot = "dash"
+base = 12.0
+text = "Al esquivar enfrías lo que atraviesas y causas {v} de daño."
+
+[sub_resource type="Resource" id="boon_nevada_shock"]
+script = ExtResource("3")
+id = &"nevada_shock"
+title = "Ventisca"
+mentors = Array[StringName]([&"nevada"])
+slot = "shock"
+base = 1.1
+in_seconds = true
+text = "El pulso congela durante {v} s. A los jefes los enfría."
+
+[sub_resource type="Resource" id="boon_nevada_passive"]
+script = ExtResource("3")
+id = &"nevada_passive"
+title = "Sangre fría"
+mentors = Array[StringName]([&"nevada"])
+slot = "passive"
+base = 12.0
+text = "Recibes un {v} % menos de daño."
+
+[sub_resource type="Resource" id="boon_contrapeso_attack"]
+script = ExtResource("3")
+id = &"contrapeso_attack"
+title = "Mano pesada"
+mentors = Array[StringName]([&"contrapeso"])
+slot = "attack"
+base = 25.0
+text = "Tu ataque hace un {v} % más de daño y empuja mucho más."
+
+[sub_resource type="Resource" id="boon_contrapeso_special"]
+script = ExtResource("3")
+id = &"contrapeso_special"
+title = "Punto de colapso"
+mentors = Array[StringName]([&"contrapeso"])
+slot = "special"
+base = 30.0
+text = "El especial atrae a los rivales cercanos y hace un {v} % más de daño."
+
+[sub_resource type="Resource" id="boon_contrapeso_dash"]
+script = ExtResource("3")
+id = &"contrapeso_dash"
+title = "Aterrizaje de grúa"
+mentors = Array[StringName]([&"contrapeso"])
+slot = "dash"
+base = 18.0
+text = "Al terminar de esquivar golpeas el suelo: {v} de daño y empuje."
+
+[sub_resource type="Resource" id="boon_contrapeso_shock"]
+script = ExtResource("3")
+id = &"contrapeso_shock"
+title = "Onda sísmica"
+mentors = Array[StringName]([&"contrapeso"])
+slot = "shock"
+base = 22.0
+text = "El pulso alcanza un 25 % más y el choque contra el muro suma {v} de daño."
+
+[sub_resource type="Resource" id="boon_contrapeso_passive"]
+script = ExtResource("3")
+id = &"contrapeso_passive"
+title = "Contra la pared"
+mentors = Array[StringName]([&"contrapeso"])
+slot = "passive"
+base = 16.0
+text = "Todos tus choques contra muros y columnas suman {v} de daño."
+
+[sub_resource type="Resource" id="boon_plasma"]
+script = ExtResource("3")
+id = &"plasma"
+title = "Plasma"
+mentors = Array[StringName]([&"centella", &"fogon"])
+slot = "duo"
+text = "Tus rayos encadenados también queman: 8 de daño por segundo."
+
+[sub_resource type="Resource" id="boon_superconductor"]
+script = ExtResource("3")
+id = &"superconductor"
+title = "Superconductor"
+mentors = Array[StringName]([&"centella", &"nevada"])
+slot = "duo"
+text = "Contra rivales fríos los rayos hacen el doble y saltan una vez más."
+
+[sub_resource type="Resource" id="boon_volcan"]
+script = ExtResource("3")
+id = &"volcan"
+title = "Volcán"
+mentors = Array[StringName]([&"fogon", &"contrapeso"])
+slot = "duo"
+text = "Los rivales quemados estallan al caer: 34 de daño en área."
+
+[sub_resource type="Resource" id="boon_rompehielos"]
+script = ExtResource("3")
+id = &"rompehielos"
+title = "Rompehielos"
+mentors = Array[StringName]([&"nevada", &"contrapeso"])
+slot = "duo"
+text = "Chocar a un rival frío contra un muro lo hace añicos: triple daño en área."
+
+[sub_resource type="Resource" id="module_power"]
+script = ExtResource("4")
+id = &"power"
+title = "Sobrecarga"
+icon = &"power"
+text = "Todos tus ataques infligen un 35 % más de daño."
+
+[sub_resource type="Resource" id="module_speed"]
+script = ExtResource("4")
+id = &"speed"
+title = "Ráfaga"
+icon = &"speed"
+text = "Tu ataque básico es un 40 % más rápido."
+
+[sub_resource type="Resource" id="module_split"]
+script = ExtResource("4")
+id = &"split"
+title = "Triple impacto"
+icon = &"split"
+text = "Cada disparo lanza dos proyectiles extra con la mitad de daño."
+text_by_style = Dictionary[StringName, String]({
+&"prisma": "El remate hace brotar tres hileras de púas.",
+&"punos": "El remate del combo lanza tres ondas a distancia."
+})
+
+[sub_resource type="Resource" id="module_pierce"]
+script = ExtResource("4")
+id = &"pierce"
+title = "Perforación"
+icon = &"pierce"
+style = &"canon"
+text = "El disparo atraviesa enemigos y causa un 20 % más de daño."
+
+[sub_resource type="Resource" id="module_reach"]
+script = ExtResource("4")
+id = &"reach"
+title = "Brazo largo"
+icon = &"fist"
+style = &"punos"
+text = "Tus golpes alcanzan un 35 % más lejos y hacen un 15 % más de daño."
+
+[sub_resource type="Resource" id="module_heart"]
+script = ExtResource("4")
+id = &"heart"
+title = "Segundo aliento"
+icon = &"heart"
+text = "Gana 30 de vida máxima y recupera la mitad de tu vida."
+
+[sub_resource type="Resource" id="module_boots"]
+script = ExtResource("4")
+id = &"boots"
+title = "Paso fugaz"
+icon = &"boots"
+text = "Muévete un 20 % más rápido y recupera la esquiva en la mitad de tiempo."
+
+[sub_resource type="Resource" id="module_storm"]
+script = ExtResource("4")
+id = &"storm"
+title = "Onda expansiva"
+icon = &"storm"
+text = "El pulso gana un 40 % de alcance y se recarga en 3 s."
+
+[sub_resource type="Resource" id="module_charge"]
+script = ExtResource("4")
+id = &"charge"
+title = "Dínamo"
+icon = &"charge"
+text = "La definitiva se carga un 60 % más rápido."
+
+[sub_resource type="Resource" id="module_burst"]
+script = ExtResource("4")
+id = &"burst"
+title = "Divergencia"
+icon = &"burst"
+text = "Tu especial lanza tres ondas perforantes en abanico."
+
+[sub_resource type="Resource" id="style_punos"]
+script = ExtResource("5")
+id = &"punos"
+title = "Rush · Puños"
+icon = &"fist"
+hero = &"rush"
+text = "Combo de tres golpes. El remate empuja y destruye balas, y aguantas un 15 % más."
+damage_taken = 0.85
+
+[sub_resource type="Resource" id="style_canon"]
+script = ExtResource("5")
+id = &"canon"
+title = "Rush · Cañón"
+icon = &"pierce"
+hero = &"rush"
+text = "Disparos rápidos a distancia. Más seguro, pero con menos daño."
+damage_taken = 1.0
+
+[sub_resource type="Resource" id="style_prisma"]
+script = ExtResource("5")
+id = &"prisma"
+title = "Prisma · Cristal"
+icon = &"gem"
+hero = &"prisma"
+text = "Lanzas largas que atraviesan y púas que brotan del suelo."
+lock_text = "Gana el combate del Festival para jugar como tu rival."
+damage_taken = 0.92
+
+[sub_resource type="Resource" id="hero_rush"]
+script = ExtResource("6")
+id = &"rush"
+title = "Rush"
+color = Color(0.09804, 1, 0.86275, 1)
+ultimate_name = "IMPACTO CÉNIT"
+start_lines = PackedStringArray("No te contengas, Prisma.", "¿Lista? Porque yo no pienso frenar.")
+rage_line = "¡Aún me queda un poco más!"
+win_line = "Buen combate. Me has hecho sudar."
+lose_line = "Arriba. Mañana entrenamos."
+help_line = "¡Ni se te ocurra rendirte!"
+
+[sub_resource type="Resource" id="hero_prisma"]
+script = ExtResource("6")
+id = &"prisma"
+title = "Prisma"
+color = Color(1, 0.5451, 0.87843, 1)
+ultimate_name = "CORONA DE CRISTAL"
+start_lines = PackedStringArray("Hoy no vas a ser el primero de la clase, Rush.", "Si te contienes, me enfado.")
+rage_line = "Vale. Ahora voy en serio."
+win_line = "Tch. Buen combate… esta vez."
+lose_line = "Levántate. Así no vale ganar."
+help_line = "¡Ni se te ocurra perder antes que conmigo!"
+
+[sub_resource type="Resource" id="ally_cometa"]
+script = ExtResource("7")
+id = &"cometa"
+title = "Cometa"
+tag = "Don: ráfagas"
+color = Color(1, 0.56078, 0.41961, 1)
+icon = &"kite"
+fans = 0
+stay = 3.3
+text = "Tres ráfagas que empujan a los rivales y se llevan las balas."
+lines = PackedStringArray("¡Viento a favor!", "¡Agárrate, que sopla!", "¡Pista libre!")
+
+[sub_resource type="Resource" id="ally_farol"]
+script = ExtResource("7")
+id = &"farol"
+title = "Farol"
+tag = "Don: luz cálida"
+color = Color(1, 0.76078, 0.23922, 1)
+icon = &"lantern"
+fans = 90
+stay = 6.0
+text = "Un círculo de luz que te cura, borra balas y quema a quien entra."
+lines = PackedStringArray("Quédate a mi luz.", "Nadie se pierde en mi turno.", "Respira. Ya alumbro yo.")
+
+[sub_resource type="Resource" id="ally_tinta"]
+script = ExtResource("7")
+id = &"tinta"
+title = "Tinta"
+tag = "Don: tinta viva"
+color = Color(0.94118, 0.33333, 0.18431, 1)
+icon = &"brush"
+fans = 240
+stay = 3.4
+text = "Cuatro manchas que frenan a los rivales. Marcados, reciben un 20 % más de daño."
+lines = PackedStringArray("Un trazo basta.", "Quietos. Estoy dibujando.", "Esto no se borra.")
+
+[sub_resource type="Resource" id="ally_tictac"]
+script = ExtResource("7")
+id = &"tictac"
+title = "Tictac"
+tag = "Don: pausa"
+color = Color(0.9098, 0.6902, 0.2902, 1)
+icon = &"clock"
+fans = 480
+stay = 4.2
+text = "Detiene a los rivales y sus balas durante 3 s. A los jefes solo los frena."
+lines = PackedStringArray("Tres segundos. Aprovéchalos.", "Llegas a tiempo. Ellos no.", "Tic… y tac.")
+
+[sub_resource type="Resource" id="foe_drone"]
+script = ExtResource("8")
+id = &"drone"
+hp = 46
+radius = 12.0
+speed = 67.0
+cost = 1.0
+coins = 3
+height = 46.0
+
+[sub_resource type="Resource" id="foe_gunner"]
+script = ExtResource("8")
+id = &"gunner"
+hp = 66
+radius = 13.0
+speed = 53.0
+cost = 1.6
+coins = 4
+height = 48.0
+
+[sub_resource type="Resource" id="foe_bomb"]
+script = ExtResource("8")
+id = &"bomb"
+hp = 36
+radius = 11.0
+speed = 92.0
+cost = 1.2
+coins = 3
+height = 34.0
+
+[sub_resource type="Resource" id="foe_laser"]
+script = ExtResource("8")
+id = &"laser"
+hp = 90
+radius = 13.0
+speed = 34.0
+cost = 2.2
+coins = 5
+height = 40.0
+
+[sub_resource type="Resource" id="foe_brute"]
+script = ExtResource("8")
+id = &"brute"
+hp = 180
+radius = 17.0
+speed = 48.0
+cost = 3.2
+coins = 8
+height = 56.0
+
+[sub_resource type="Resource" id="foe_sombra"]
+script = ExtResource("8")
+id = &"sombra"
+hp = 74
+radius = 10.0
+speed = 92.0
+cost = 1.9
+coins = 6
+height = 52.0
+
+[sub_resource type="Resource" id="foe_escudo"]
+script = ExtResource("8")
+id = &"escudo"
+hp = 140
+radius = 14.0
+speed = 42.0
+cost = 2.7
+coins = 8
+height = 52.0
+
+[sub_resource type="Resource" id="foe_rival"]
+script = ExtResource("8")
+id = &"rival"
+hp = 2700
+radius = 11.0
+speed = 112.0
+cost = 0.0
+coins = 30
+height = 54.0
+
+[sub_resource type="Resource" id="foe_boss"]
+script = ExtResource("8")
+id = &"boss"
+hp = 7000
+radius = 26.0
+speed = 0.0
+cost = 0.0
+coins = 0
+height = 84.0
+
+[sub_resource type="Resource" id="upgrade_vida"]
+script = ExtResource("9")
+id = &"vida"
+title = "Acondicionamiento"
+icon = &"heart"
+costs = PackedInt32Array(20, 35, 55, 80, 110)
+text = "+10 de vida máxima por nivel"
+
+[sub_resource type="Resource" id="upgrade_fuerza"]
+script = ExtResource("9")
+id = &"fuerza"
+title = "Fuerza bruta"
+icon = &"power"
+costs = PackedInt32Array(25, 45, 70, 100, 140)
+text = "+5 % de daño por nivel"
+
+[sub_resource type="Resource" id="upgrade_reflejos"]
+script = ExtResource("9")
+id = &"reflejos"
+title = "Doble esquiva"
+icon = &"boots"
+costs = PackedInt32Array(90)
+text = "Guarda una esquiva extra"
+
+[sub_resource type="Resource" id="upgrade_segunda"]
+script = ExtResource("9")
+id = &"segunda"
+title = "Segunda oportunidad"
+icon = &"revive"
+costs = PackedInt32Array(60, 150)
+text = "Te levantas al caer, una vez por nivel"
+
+[sub_resource type="Resource" id="upgrade_chispa"]
+script = ExtResource("9")
+id = &"chispa"
+title = "Chispa inicial"
+icon = &"charge"
+costs = PackedInt32Array(25, 50)
+text = "Empieza con +50 % de definitiva"
+
+[sub_resource type="Resource" id="upgrade_contactos"]
+script = ExtResource("9")
+id = &"contactos"
+title = "Buenos contactos"
+icon = &"up"
+costs = PackedInt32Array(40, 75, 120)
+text = "Dones raros y épicos más frecuentes"
+
+[sub_resource type="Resource" id="upgrade_ahorros"]
+script = ExtResource("9")
+id = &"ahorros"
+title = "Ahorros"
+icon = &"coin"
+costs = PackedInt32Array(20, 40, 65)
+text = "+35 créditos al empezar"
+
+[sub_resource type="Resource" id="mission_civil"]
+script = ExtResource("10")
+id = &"civil"
+text = "Rescata a 4 civiles"
+stat = &"rescued"
+goal = 4
+cores = 18
+
+[sub_resource type="Resource" id="mission_civil2"]
+script = ExtResource("10")
+id = &"civil2"
+text = "Rescata a 10 civiles"
+stat = &"rescued"
+goal = 10
+cores = 40
+
+[sub_resource type="Resource" id="mission_esquiva"]
+script = ExtResource("10")
+id = &"esquiva"
+text = "Haz 10 esquivas perfectas"
+stat = &"dodges"
+goal = 10
+cores = 16
+
+[sub_resource type="Resource" id="mission_muro"]
+script = ExtResource("10")
+id = &"muro"
+text = "Estrella a 40 rivales contra muros o columnas"
+stat = &"slams"
+goal = 40
+cores = 16
+
+[sub_resource type="Resource" id="mission_limpia"]
+script = ExtResource("10")
+id = &"limpia"
+text = "Despeja 3 salas sin recibir daño"
+stat = &"clean"
+goal = 3
+cores = 22
+
+[sub_resource type="Resource" id="mission_rango"]
+script = ExtResource("10")
+id = &"rango"
+text = "Termina 3 salas con rango S"
+stat = &"top_rank"
+goal = 3
+cores = 22
+
+[sub_resource type="Resource" id="mission_control"]
+script = ExtResource("10")
+id = &"control"
+text = "Suelta el Límite 4 veces en la zona dorada"
+stat = &"control"
+goal = 4
+cores = 24
+
+[sub_resource type="Resource" id="mission_barril"]
+script = ExtResource("10")
+id = &"barril"
+text = "Revienta 8 barriles"
+stat = &"barrels"
+goal = 8
+cores = 14
+
+[sub_resource type="Resource" id="mission_elite"]
+script = ExtResource("10")
+id = &"elite"
+text = "Vence a 6 rivales de élite"
+stat = &"elites"
+goal = 6
+cores = 20
+
+[sub_resource type="Resource" id="mission_duelo"]
+script = ExtResource("10")
+id = &"duelo"
+text = "Gana el combate del Festival"
+stat = &"duel"
+goal = 1
+cores = 25
+
+[sub_resource type="Resource" id="mission_bajas"]
+script = ExtResource("10")
+id = &"bajas"
+text = "Detén a 80 villanos y robots"
+stat = &"kills"
+goal = 80
+cores = 16
+
+[sub_resource type="Resource" id="mission_titan"]
+script = ExtResource("10")
+id = &"titan"
+text = "Derrota al Titán"
+stat = &"win"
+goal = 1
+cores = 45
+
+[sub_resource type="Resource" id="mission_escudo"]
+script = ExtResource("10")
+id = &"escudo"
+text = "Rompe la guardia de 5 escuderos"
+stat = &"guards"
+goal = 5
+cores = 18
+
+[sub_resource type="Resource" id="costume_cenit"]
+script = ExtResource("11")
+id = &"cenit"
+title = "Cénit"
+fans = 0
+color = Color(0.13725, 0.96863, 0.83137, 1)
+
+[sub_resource type="Resource" id="costume_brasa"]
+script = ExtResource("11")
+id = &"brasa"
+title = "Brasa"
+fans = 90
+color = Color(1, 0.47843, 0.23922, 1)
+
+[sub_resource type="Resource" id="costume_neon"]
+script = ExtResource("11")
+id = &"neon"
+title = "Neón"
+fans = 240
+color = Color(1, 0.37255, 0.82353, 1)
+
+[sub_resource type="Resource" id="costume_nieve"]
+script = ExtResource("11")
+id = &"nieve"
+title = "Nieve"
+fans = 480
+color = Color(0.62353, 0.84706, 1, 1)
+
+[sub_resource type="Resource" id="costume_oro"]
+script = ExtResource("11")
+id = &"oro"
+title = "Oro"
+fans = 850
+color = Color(1, 0.81569, 0.20392, 1)
+
+[resource]
+script = ExtResource("1")
+mentors = Array[ExtResource("2")]([SubResource("mentor_centella"), SubResource("mentor_fogon"), SubResource("mentor_nevada"), SubResource("mentor_contrapeso")])
+boons = Array[ExtResource("3")]([SubResource("boon_centella_attack"), SubResource("boon_centella_special"), SubResource("boon_centella_dash"), SubResource("boon_centella_shock"), SubResource("boon_centella_passive"), SubResource("boon_fogon_attack"), SubResource("boon_fogon_special"), SubResource("boon_fogon_dash"), SubResource("boon_fogon_shock"), SubResource("boon_fogon_passive"), SubResource("boon_nevada_attack"), SubResource("boon_nevada_special"), SubResource("boon_nevada_dash"), SubResource("boon_nevada_shock"), SubResource("boon_nevada_passive"), SubResource("boon_contrapeso_attack"), SubResource("boon_contrapeso_special"), SubResource("boon_contrapeso_dash"), SubResource("boon_contrapeso_shock"), SubResource("boon_contrapeso_passive")])
+duos = Array[ExtResource("3")]([SubResource("boon_plasma"), SubResource("boon_superconductor"), SubResource("boon_volcan"), SubResource("boon_rompehielos")])
+modules = Array[ExtResource("4")]([SubResource("module_power"), SubResource("module_speed"), SubResource("module_split"), SubResource("module_pierce"), SubResource("module_reach"), SubResource("module_heart"), SubResource("module_boots"), SubResource("module_storm"), SubResource("module_charge"), SubResource("module_burst")])
+styles = Array[ExtResource("5")]([SubResource("style_punos"), SubResource("style_canon"), SubResource("style_prisma")])
+heroes = Array[ExtResource("6")]([SubResource("hero_rush"), SubResource("hero_prisma")])
+allies = Array[ExtResource("7")]([SubResource("ally_cometa"), SubResource("ally_farol"), SubResource("ally_tinta"), SubResource("ally_tictac")])
+foes = Array[ExtResource("8")]([SubResource("foe_drone"), SubResource("foe_gunner"), SubResource("foe_bomb"), SubResource("foe_laser"), SubResource("foe_brute"), SubResource("foe_sombra"), SubResource("foe_escudo"), SubResource("foe_rival"), SubResource("foe_boss")])
+upgrades = Array[ExtResource("9")]([SubResource("upgrade_vida"), SubResource("upgrade_fuerza"), SubResource("upgrade_reflejos"), SubResource("upgrade_segunda"), SubResource("upgrade_chispa"), SubResource("upgrade_contactos"), SubResource("upgrade_ahorros")])
+missions = Array[ExtResource("10")]([SubResource("mission_civil"), SubResource("mission_civil2"), SubResource("mission_esquiva"), SubResource("mission_muro"), SubResource("mission_limpia"), SubResource("mission_rango"), SubResource("mission_control"), SubResource("mission_barril"), SubResource("mission_elite"), SubResource("mission_duelo"), SubResource("mission_bajas"), SubResource("mission_titan"), SubResource("mission_escudo")])
+costumes = Array[ExtResource("11")]([SubResource("costume_cenit"), SubResource("costume_brasa"), SubResource("costume_neon"), SubResource("costume_nieve"), SubResource("costume_oro")])

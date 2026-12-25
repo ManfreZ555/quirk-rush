@@ -1,0 +1,46 @@
+# Quirk Rush en Godot
+
+Proyecto para **Godot 4.8** (GDScript, renderizador Compatibility). Ábrelo desde el editor con *Importar* → `godot/project.godot` y pulsa F5.
+
+## Dónde tocar cada cosa
+
+| Quiero cambiar… | Archivo |
+| --- | --- |
+| Dones, enemigos, mejoras, misiones, aliados, precios y textos | `resources/catalog.tres`, desde el inspector |
+| Colores, fuentes y botones de los menús | `resources/theme.tres` |
+| Una pantalla | `scenes/ui/` y su script en `scripts/ui/` |
+| Controles | Proyecto → Configuración → Mapa de entrada |
+| Reglas del combate y salas | `scripts/core/` |
+| Animaciones y efectos | `scripts/view/` |
+| Sprites, música y efectos de sonido | `assets/` |
+
+## Cómo está organizado
+
+- `scripts/core/`: las reglas. No conocen la pantalla, así que se pueden probar sin gráficos. Avanzan a 120 pasos por segundo y avisan de lo que pasa con eventos.
+- `scripts/data/`: los tipos de recurso que rellenan el catálogo.
+- `scripts/view/`: la arena. Lee el estado de la partida y convierte cada evento en animación.
+- `scripts/ui/`: menús y marcadores. Avisan con señales y no se conocen entre sí.
+- `scripts/app/`: `main.gd` dirige las pantallas y el reloj; el resto es progreso, carrera, controles y avisos.
+- `autoload/`: `Log`, `Save` y `Sound`.
+
+Reglas del proyecto, tomadas de las guías de Godot de [MonkeyMode](https://github.com/AidenKim923/MonkeyMode): llamar hacia abajo y avisar hacia arriba con señales, nada de rutas `../`, tipos en todas partes, datos en recursos y probar antes de afirmar.
+
+## Pruebas
+
+```sh
+godot --path godot --headless -s tests/rules.gd                               # reglas, progreso y guardado
+godot --path godot --headless --fixed-fps 60 -s tests/play.gd -- prisma 2     # un bot juega 2 partidas en el juego real
+godot --path godot --headless -s tests/balance.gd -- 40 0.7 punos             # victorias por nivel de base
+```
+
+Las pruebas guardan en `user://pruebas` y no tocan tu partida.
+
+## Exportar
+
+Están preparados Web, Windows y Linux en `export_presets.cfg`; el editor te pedirá descargar las plantillas la primera vez. Para juntar la versión web en un solo HTML:
+
+```sh
+mkdir -p godot/build/web
+godot --path godot --headless --export-release Web
+node tools/pack-godot-web.mjs godot/build/web Quirk-Rush_v0.6.0.html
+```

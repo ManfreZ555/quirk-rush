@@ -1,0 +1,190 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/app/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/home_screen.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/arena/arena.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4"]
+[ext_resource type="Script" path="res://scripts/ui/cutin.gd" id="5"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/cover.webp" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/ui/base_screen.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/ui/help_screen.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/ui/options_screen.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/ui/offer_screen.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_screen.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/ui/end_screen.tscn" id="12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icons.png" id="13"]
+[ext_resource type="Script" path="res://scripts/app/player_input.gd" id="14"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+atlas = ExtResource("13")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+atlas = ExtResource("13")
+region = Rect2(80, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("13")
+region = Rect2(16, 0, 16, 16)
+
+[node name="Main" type="Control"]
+layout_mode = 3
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Night" type="ColorRect" parent="."]
+layout_mode = 1
+color = Color(0.0314, 0.0275, 0.1176, 1.0)
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Home" parent="." instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Level" type="AspectRatioContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+ratio = 1.77778
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="Control" parent="Level"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Arena" parent="Level/Box" instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Hud" parent="Level/Box" instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Cutin" type="Control" parent="Level/Box"]
+unique_name_in_owner = true
+script = ExtResource("5")
+layout_mode = 1
+cover = ExtResource("6")
+texture_filter = 1
+visible = false
+clip_contents = true
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+color = Color(0.0235, 0.0196, 0.0941, 0.851)
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Base" parent="." instance=ExtResource("7")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Help" parent="." instance=ExtResource("8")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Options" parent="." instance=ExtResource("9")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Offer" parent="." instance=ExtResource("10")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Pause" parent="." instance=ExtResource("11")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="End" parent="." instance=ExtResource("12")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Tools" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -190.0
+offset_right = -28.0
+offset_top = 26.0
+offset_bottom = 70.0
+alignment = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="SoundButton" type="Button" parent="Tools"]
+unique_name_in_owner = true
+layout_mode = 2
+icon_alignment = 1
+focus_mode = 0
+theme_type_variation = &"ToolButton"
+custom_minimum_size = Vector2(44, 44)
+icon = SubResource("AtlasTexture_0")
+texture_filter = 1
+
+[node name="FullButton" type="Button" parent="Tools"]
+unique_name_in_owner = true
+layout_mode = 2
+icon_alignment = 1
+focus_mode = 0
+theme_type_variation = &"ToolButton"
+custom_minimum_size = Vector2(44, 44)
+icon = SubResource("AtlasTexture_1")
+texture_filter = 1
+
+[node name="PauseButton" type="Button" parent="Tools"]
+unique_name_in_owner = true
+layout_mode = 2
+icon_alignment = 1
+focus_mode = 0
+visible = false
+theme_type_variation = &"ToolButton"
+custom_minimum_size = Vector2(44, 44)
+icon = SubResource("AtlasTexture_2")
+texture_filter = 1
+
+[node name="Input" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("14")

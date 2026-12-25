@@ -1,12 +1,12 @@
 # Quirk Rush
 
-Roguelite de acción en pixel art, en español y para el navegador. Eres alumno de la Academia Cénit: patrulla once salas, rescata civiles, llama a tus compañeros de clase, gana a tu rival en el Festival de Héroes, frena a la banda La Marea y derrota al Titán. Entre patrullas subes de licencia, cumples misiones y mejoras en la Base.
+Roguelite de acción en pixel art, en español. Hecho con Godot, y jugable también en el navegador. Eres alumno de la Academia Cénit: patrulla once salas, rescata civiles, llama a tus compañeros de clase, gana a tu rival en el Festival de Héroes, frena a la banda La Marea y derrota al Titán. Entre patrullas subes de licencia, cumples misiones y mejoras en la Base.
 
 Inspirado en los animes de academias de héroes y en los roguelites de acción, con personajes, nombres e historia propios.
 
 ![Límite, definitiva y combate contra Prisma](docs/accion.gif)
 
-![Prisma contra Rush en el Festival de Héroes](docs/captura.png)
+![Combate contra Prisma en la versión de Godot](docs/godot.png)
 
 ## Compañeros de clase
 
@@ -23,7 +23,9 @@ Elige uno en la Base, pestaña Aliados. Acude cuando lo llamas y se recarga en 3
 
 ## Jugar
 
-Descarga `Quirk-Rush_v0.5.0.html` y ábrelo en el navegador. Es un solo archivo y funciona sin conexión.
+Descarga `Quirk-Rush_v0.6.0.html` y ábrelo en un navegador de escritorio reciente. Es un solo archivo de 15 MB y funciona sin conexión.
+
+Para verlo por dentro o crear un ejecutable, abre `godot/project.godot` con Godot 4.8. El progreso de la v0.5.0 no pasa a esta versión.
 
 | Acción | Teclado y ratón | Mando |
 | --- | --- | --- |
@@ -46,6 +48,10 @@ En el móvil aparecen una palanca y botones táctiles.
 
 ## Editar
 
+Desde la v0.6.0 el juego vive en `godot/`. Su [guía](godot/README.md) explica dónde está cada cosa, cómo probarlo y cómo exportarlo.
+
+### Versión web anterior (v0.5.0)
+
 - `src/sim.js`: reglas y equilibrio (mentores, dones, enemigos, salas, rival, aliados, jefe, misiones y mejoras).
 - `src/art.js`: sprites, trajes, civiles, retratos e iconos.
 - `src/rig.js`: esqueleto de héroes y villanos humanos, poses, bufanda con física y estirado de los personajes.
@@ -54,7 +60,8 @@ En el móvil aparecen una palanca y botones táctiles.
 - `src/show.js`: portada viva, retratos que hablan, rótulos y pantallas finales.
 - `src/ui.js`: menús, controles, mando, opciones y guardado. `src/extra.css`: estilos nuevos.
 - `assets/`: tus dos ilustraciones en AVIF, con el mismo aspecto y un peso ocho veces menor.
-- `Quirk-Rush_v0.2.0.html` a `Quirk-Rush_v0.4.0.html`: versiones anteriores, para comparar.
+- `Quirk-Rush_v0.2.0.html` a `Quirk-Rush_v0.5.0.html`: versiones anteriores, para comparar.
+- `tools/export-godot.mjs`: pasa el arte y el sonido de esta versión a `godot/assets/`.
 - `original/Quirk-Rush_v0.1.0.html`: la primera versión. Aporta el logo, la música, los efectos y las fuentes.
 
 Con Node instalado, desde la carpeta del proyecto:
@@ -66,4 +73,4 @@ node tools/bot.mjs 60 .4 punos    # un bot juega 60 partidas por configuración 
 
 ## Licencias de terceros
 
-Las fuentes Jersey 10, Silkscreen y Space Grotesk (SIL OFL 1.1). Los textos completos están al final del HTML. Desde la v0.4.0 el juego ya no usa Phaser.
+Las fuentes Jersey 10, Silkscreen y Space Grotesk (SIL OFL 1.1). El motor Godot (MIT). Los textos completos están en `godot/LICENCIAS.txt` y al final de cada HTML.

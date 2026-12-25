@@ -1,0 +1,199 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/home_screen.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/cover.webp" id="2"]
+[ext_resource type="Shader" path="res://shaders/cover.gdshader" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/cover_sparks.gd" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/logo.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kana.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icons.png" id="7"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0"]
+shader = ExtResource("3")
+
+[sub_resource type="Gradient" id="Gradient_1"]
+offsets = PackedFloat32Array(0, 0.2, 0.6, 1)
+colors = PackedColorArray(1, 0.75, 0.35, 0, 1, 0.8, 0.4, 0.95, 1, 0.5, 0.3, 0.6, 1, 0.3, 0.3, 0)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("7")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
+atlas = ExtResource("7")
+region = Rect2(16, 80, 16, 16)
+
+[node name="HomeScreen" type="Control" node_paths=PackedStringArray("first")]
+script = ExtResource("1")
+layout_mode = 3
+first = NodePath("Menu/Buttons/Play")
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Cover" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+mouse_filter = 2
+
+[node name="Art" type="TextureRect" parent="Cover"]
+layout_mode = 1
+texture = ExtResource("2")
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 6
+material = SubResource("ShaderMaterial_0")
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Sparks" type="Control" parent="Cover"]
+layout_mode = 1
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("4")
+
+[node name="Embers" type="CPUParticles2D" parent="."]
+position = Vector2(640, 660)
+amount = 46
+lifetime = 9.0
+preprocess = 9.0
+emission_shape = 3
+emission_rect_extents = Vector2(700, 80)
+direction = Vector2(0.35, -1)
+spread = 18.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 24.0
+initial_velocity_max = 64.0
+scale_amount_min = 2.0
+scale_amount_max = 5.0
+color_ramp = SubResource("Gradient_1")
+
+[node name="Menu" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.26
+anchor_top = 0.5
+anchor_right = 0.26
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_right = 300.0
+offset_top = -338.0
+offset_bottom = 338.0
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="Logo" type="TextureRect" parent="Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+texture = ExtResource("5")
+texture_filter = 1
+custom_minimum_size = Vector2(520, 297)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Kana" type="TextureRect" parent="Menu"]
+layout_mode = 2
+texture = ExtResource("6")
+texture_filter = 1
+custom_minimum_size = Vector2(290, 18)
+expand_mode = 1
+stretch_mode = 5
+modulate = Color(1.0, 0.8549, 0.3373, 1.0)
+mouse_filter = 2
+
+[node name="Buttons" type="VBoxContainer" parent="Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 9
+
+[node name="Continue" type="Button" parent="Menu/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(306, 62)
+icon = SubResource("AtlasTexture_2")
+text = "SEGUIR"
+texture_filter = 1
+
+[node name="Play" type="Button" parent="Menu/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(306, 62)
+icon = SubResource("AtlasTexture_2")
+text = "JUGAR"
+texture_filter = 1
+
+[node name="Base" type="Button" parent="Menu/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(306, 58)
+icon = SubResource("AtlasTexture_3")
+text = "BASE"
+texture_filter = 1
+
+[node name="Pair" type="HBoxContainer" parent="Menu/Buttons"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Help" type="Button" parent="Menu/Buttons/Pair"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+custom_minimum_size = Vector2(148, 54)
+text = "CONTROLES"
+texture_filter = 1
+
+[node name="Options" type="Button" parent="Menu/Buttons/Pair"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+custom_minimum_size = Vector2(148, 54)
+text = "OPCIONES"
+texture_filter = 1
+
+[node name="Quit" type="Button" parent="Menu/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(306, 46)
+text = "SALIR"
+texture_filter = 1
+
+[node name="Version" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+text = "v0"
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -44.0
+offset_right = 200.0
+offset_bottom = -22.0
+theme_type_variation = &"Tiny"
+
+[node name="Hints" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -48.0
+offset_right = -30.0
+offset_bottom = -20.0
+alignment = 2
+
+[node name="A" type="Label" parent="Hints"]
+layout_mode = 2
+text = "Flechas  Elegir     Enter  Confirmar"
+theme_override_font_sizes/font_size = 20
+theme_type_variation = &"Hud"

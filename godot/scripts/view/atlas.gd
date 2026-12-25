@@ -1,0 +1,87 @@
+class_name Atlas
+extends RefCounted
+## Dónde está cada pieza dentro de las hojas de sprites. Lo genera tools/export-godot.mjs.
+
+const SUITS: Array[StringName] = [&"cenit", &"brasa", &"neon", &"nieve", &"oro", &"prisma", &"sombra", &"escudo", &"tinta", &"farol", &"cometa", &"tictac"]
+const ICONS: Array[StringName] = [&"play", &"pause", &"pad", &"sound", &"mute", &"full", &"shrink", &"heart", &"charge", &"power", &"boots", &"split", &"pierce", &"storm", &"back", &"cross", &"speed", &"burst", &"gem", &"cup", &"limit", &"civil", &"kite", &"lantern", &"brush", &"clock", &"lock", &"tune", &"star", &"bolt", &"flame", &"snow", &"weight", &"fist", &"gear", &"up", &"coin", &"core", &"shop", &"skull", &"revive", &"base", &"reach", &"med", &"maxhp", &"module"]
+const FACES: Array[StringName] = [&"centella", &"fogon", &"nevada", &"contrapeso", &"prisma", &"chatarra"]
+const BLASTS: Array[StringName] = [&"fogon", &"nevada", &"contrapeso", &"gold", &"red"]
+const FOES: Array[StringName] = [&"drone", &"gunner", &"bomb", &"laser", &"brute", &"boss"]
+
+const PARTS: Dictionary[StringName, Rect2] = {
+	&"boss_shoulder": Rect2(1, 1, 19, 25),
+	&"boss_body": Rect2(21, 1, 31, 22),
+	&"boss_head": Rect2(53, 1, 23, 21),
+	&"brute_body": Rect2(77, 1, 23, 19),
+	&"boss_fist": Rect2(101, 1, 20, 19),
+	&"head_tinta": Rect2(1, 27, 28, 18),
+	&"head_rush": Rect2(30, 27, 25, 18),
+	&"head_tictac": Rect2(56, 27, 19, 18),
+	&"boss_leg": Rect2(76, 27, 17, 18),
+	&"head_farol": Rect2(94, 27, 24, 17),
+	&"head_prisma": Rect2(1, 46, 22, 17),
+	&"head_cometa": Rect2(24, 46, 21, 17),
+	&"drone_body": Rect2(46, 46, 19, 17),
+	&"head_sombra": Rect2(66, 46, 20, 16),
+	&"head_escudo": Rect2(87, 46, 20, 15),
+	&"bomb_body": Rect2(108, 46, 15, 15),
+	&"drone_wing": Rect2(1, 64, 9, 15),
+	&"brute_head": Rect2(11, 64, 19, 14),
+	&"gunner_head": Rect2(31, 64, 17, 14),
+	&"brute_fist": Rect2(49, 64, 16, 14),
+	&"boss_horn": Rect2(66, 64, 14, 14),
+	&"brute_leg": Rect2(81, 64, 13, 13),
+	&"gunner_gun": Rect2(95, 64, 24, 12),
+	&"brute_shoulder": Rect2(1, 80, 15, 12),
+	&"torso": Rect2(17, 80, 13, 12),
+	&"laser_head": Rect2(31, 80, 24, 11),
+	&"gunner_body": Rect2(56, 80, 16, 11),
+	&"glove_big": Rect2(73, 80, 15, 11),
+	&"gunner_leg": Rect2(89, 80, 9, 11),
+	&"laser_legs": Rect2(99, 80, 16, 10),
+	&"muzzle": Rect2(1, 93, 12, 10),
+	&"gunner_antenna": Rect2(14, 93, 4, 10),
+	&"elbow": Rect2(19, 93, 11, 9),
+	&"gunner_arm": Rect2(31, 93, 10, 9),
+	&"glove_up": Rect2(42, 93, 9, 9),
+	&"glove": Rect2(52, 93, 10, 8),
+	&"scarf_knot": Rect2(63, 93, 16, 7),
+	&"gunner_pack": Rect2(80, 93, 16, 7),
+	&"boot_up": Rect2(97, 93, 7, 6),
+	&"drone_flame": Rect2(105, 93, 10, 5),
+	&"boot": Rect2(116, 93, 8, 5),
+	&"bomb_leg": Rect2(1, 104, 4, 5),
+	&"ribbon": Rect2(6, 104, 5, 4),
+	&"spark": Rect2(12, 104, 19, 3),
+	&"eyelids": Rect2(32, 104, 6, 2),
+}
+
+## Volumen de cada sonido, en decibelios.
+const GAIN: Dictionary[StringName, float] = {
+	&"swing": -22.2,
+	&"coin": -31.4,
+	&"zap": -17.8,
+	&"ice": -22.7,
+	&"boom": -7.6,
+	&"slam": -11.1,
+	&"beam": -22.7,
+	&"break": -14.1,
+	&"good": -29.3,
+	&"door": -22.3,
+	&"blip": -37.9,
+	&"over": -17.8,
+	&"off": -23.7,
+	&"strain": -16.9,
+	&"ting": -21.4,
+	&"counter": -10.0,
+	&"block": -20.1,
+	&"smoke": -22.5,
+	&"rank": -29.7,
+	&"crowd": -15.2,
+	&"no": -27.4,
+	&"music": -11.7,
+	&"hit_punch": -14.4,
+	&"hit_impact": -7.1,
+	&"hit_dash": -7.1,
+	&"hit_power": -5.5,
+}

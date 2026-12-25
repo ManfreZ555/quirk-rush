@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_screen.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icons.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+atlas = ExtResource("2")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+atlas = ExtResource("2")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("2")
+region = Rect2(48, 48, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
+atlas = ExtResource("2")
+region = Rect2(16, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4"]
+atlas = ExtResource("2")
+region = Rect2(96, 16, 16, 16)
+
+[node name="PauseScreen" type="Control" node_paths=PackedStringArray("first")]
+script = ExtResource("1")
+layout_mode = 3
+visible = false
+first = NodePath("Center/Panel/Column/RowA/Resume")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+layout_mode = 2
+
+[node name="Column" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Room" type="Label" parent="Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SALA 1"
+theme_type_variation = &"Tiny"
+horizontal_alignment = 1
+
+[node name="Caption" type="Label" parent="Center/Panel/Column"]
+layout_mode = 2
+text = "PAUSA"
+theme_type_variation = &"Title"
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(850, 250)
+horizontal_scroll_mode = 0
+
+[node name="Build" type="GridContainer" parent="Center/Panel/Column/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 12
+
+[node name="Empty" type="Label" parent="Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Aún no tienes dones. Despeja la sala para conseguir el primero."
+horizontal_alignment = 1
+
+[node name="RowA" type="HBoxContainer" parent="Center/Panel/Column"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Resume" type="Button" parent="Center/Panel/Column/RowA"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(300, 56)
+icon = SubResource("AtlasTexture_0")
+text = "CONTINUAR"
+texture_filter = 1
+
+[node name="Help" type="Button" parent="Center/Panel/Column/RowA"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(260, 56)
+icon = SubResource("AtlasTexture_1")
+text = "CONTROLES"
+texture_filter = 1
+
+[node name="Options" type="Button" parent="Center/Panel/Column/RowA"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(230, 56)
+icon = SubResource("AtlasTexture_2")
+text = "OPCIONES"
+texture_filter = 1
+
+[node name="RowB" type="HBoxContainer" parent="Center/Panel/Column"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="SaveQuit" type="Button" parent="Center/Panel/Column/RowB"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(300, 54)
+icon = SubResource("AtlasTexture_3")
+text = "GUARDAR Y SALIR"
+texture_filter = 1
+
+[node name="Quit" type="Button" parent="Center/Panel/Column/RowB"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(320, 54)
+icon = SubResource("AtlasTexture_4")
+text = "TERMINAR PATRULLA"
+texture_filter = 1

@@ -1,0 +1,217 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/view/arena.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/view/ambience.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/view/decals.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/view/floor_layer.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/view/effect_layer.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/view/lights.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/view/veil.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/view/shadow_layer.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/view/shot_layer.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/view/dust.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/view/captions.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/view/spectacle.gd" id="12"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/zone_0.webp" id="20"]
+[ext_resource type="Shader" path="res://shaders/darkness.gdshader" id="21"]
+
+[sub_resource type="CanvasItemMaterial" id="premult"]
+blend_mode = 4
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="shade"]
+shader = ExtResource("21")
+
+[sub_resource type="Gradient" id="hole_ramp"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.69, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="hole"]
+gradient = SubResource("hole_ramp")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="glow_ramp"]
+offsets = PackedFloat32Array(0, 0.35, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.5, 1, 1, 1, 0.14, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="glow"]
+gradient = SubResource("glow_ramp")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Arena" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+clip_contents = true
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Field" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Backdrop" type="TextureRect" parent="Field"]
+unique_name_in_owner = true
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("20")
+expand_mode = 1
+
+[node name="Screen" type="SubViewportContainer" parent="Field"]
+texture_filter = 1
+material = SubResource("premult")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch = true
+stretch_shrink = 2
+
+[node name="World" type="SubViewport" parent="Field/Screen"]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(640, 360)
+render_target_update_mode = 4
+
+[node name="DecalView" type="SubViewport" parent="Field/Screen/World"]
+unique_name_in_owner = true
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(640, 360)
+render_target_clear_mode = 1
+render_target_update_mode = 0
+
+[node name="Decals" type="Node2D" parent="Field/Screen/World/DecalView" node_paths=PackedStringArray("target")]
+unique_name_in_owner = true
+script = ExtResource("3")
+target = NodePath("..")
+
+[node name="LampView" type="SubViewport" parent="Field/Screen/World"]
+unique_name_in_owner = true
+handle_input_locally = false
+size = Vector2i(160, 90)
+render_target_update_mode = 4
+
+[node name="LampBase" type="ColorRect" parent="Field/Screen/World/LampView"]
+offset_right = 160.0
+offset_bottom = 90.0
+color = Color(0, 0, 0, 1)
+
+[node name="LampMap" type="Node2D" parent="Field/Screen/World/LampView"]
+material = SubResource("add")
+
+[node name="Ambience" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("2")
+
+[node name="DecalSprite" type="Sprite2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+material = SubResource("premult")
+centered = false
+
+[node name="Floor" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("4")
+
+[node name="FloorFx" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("5")
+on_floor = true
+
+[node name="Shade" type="Sprite2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+texture_filter = 2
+material = SubResource("shade")
+scale = Vector2(4, 4)
+centered = false
+
+[node name="Lights" type="Node2D" parent="Field/Screen/World" node_paths=PackedStringArray("map_layer")]
+unique_name_in_owner = true
+texture_filter = 2
+material = SubResource("add")
+script = ExtResource("6")
+map_layer = NodePath("../LampView/LampMap")
+hole = SubResource("hole")
+glow = SubResource("glow")
+
+[node name="Stasis" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("7")
+role = 0
+
+[node name="Shadows" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("8")
+
+[node name="Trail" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+
+[node name="Actors" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+y_sort_enabled = true
+
+[node name="Panel" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("7")
+role = 1
+
+[node name="Lost" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+z_index = 1
+script = ExtResource("7")
+role = 2
+
+[node name="Shots" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("9")
+
+[node name="OverFx" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("5")
+
+[node name="Dust" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("10")
+
+[node name="Captions" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("11")
+
+[node name="Flash" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+script = ExtResource("7")
+
+[node name="Curtain" type="Node2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+z_index = 8
+script = ExtResource("7")
+role = 4
+
+[node name="Spectacle" type="Node" parent="." node_paths=PackedStringArray("dust", "decals", "captions")]
+unique_name_in_owner = true
+script = ExtResource("12")
+dust = NodePath("../Field/Screen/World/Dust")
+decals = NodePath("../Field/Screen/World/DecalView/Decals")
+captions = NodePath("../Field/Screen/World/Captions")

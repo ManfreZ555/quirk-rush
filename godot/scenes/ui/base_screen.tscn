@@ -1,0 +1,244 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/base_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/doll.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icons.png" id="3"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+atlas = ExtResource("3")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+atlas = ExtResource("3")
+region = Rect2(80, 64, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("3")
+region = Rect2(112, 16, 16, 16)
+
+[node name="BaseScreen" type="Control" node_paths=PackedStringArray("first")]
+script = ExtResource("1")
+layout_mode = 3
+visible = false
+first = NodePath("Center/Panel/Desk/Card/Column/Patrol")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(1020, 0)
+
+[node name="Desk" type="HBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 26
+
+[node name="Card" type="PanelContainer" parent="Center/Panel/Desk"]
+layout_mode = 2
+theme_type_variation = &"CardBox"
+custom_minimum_size = Vector2(314, 0)
+size_flags_vertical = 0
+
+[node name="Column" type="VBoxContainer" parent="Center/Panel/Desk/Card"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="School" type="Label" parent="Center/Panel/Desk/Card/Column"]
+layout_mode = 2
+text = "ACADEMIA CÉNIT"
+theme_type_variation = &"Tiny"
+horizontal_alignment = 1
+
+[node name="Doll" parent="Center/Panel/Desk/Card/Column" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HeroName" type="Label" parent="Center/Panel/Desk/Card/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "RUSH"
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
+[node name="License" type="Label" parent="Center/Panel/Desk/Card/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Estudiante"
+theme_type_variation = &"Strong"
+horizontal_alignment = 1
+
+[node name="Place" type="Label" parent="Center/Panel/Desk/Card/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "N.º 300"
+horizontal_alignment = 1
+
+[node name="FansBar" type="ProgressBar" parent="Center/Panel/Desk/Card/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GoldBar"
+custom_minimum_size = Vector2(0, 18)
+show_percentage = false
+
+[node name="Fans" type="Label" parent="Center/Panel/Desk/Card/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0 seguidores"
+theme_type_variation = &"Small"
+horizontal_alignment = 1
+
+[node name="Gap" type="Control" parent="Center/Panel/Desk/Card/Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 8)
+mouse_filter = 2
+
+[node name="Patrol" type="Button" parent="Center/Panel/Desk/Card/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(276, 56)
+icon = SubResource("AtlasTexture_0")
+text = "SALIR A PATRULLAR"
+texture_filter = 1
+
+[node name="Right" type="VBoxContainer" parent="Center/Panel/Desk"]
+layout_mode = 2
+custom_minimum_size = Vector2(592, 552)
+theme_override_constants/separation = 12
+
+[node name="Bar" type="HBoxContainer" parent="Center/Panel/Desk/Right"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Tabs" type="HBoxContainer" parent="Center/Panel/Desk/Right/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Combate" type="Button" parent="Center/Panel/Desk/Right/Bar/Tabs"]
+layout_mode = 2
+toggle_mode = true
+theme_type_variation = &"TabButton"
+text = "Combate"
+texture_filter = 1
+
+[node name="Mejoras" type="Button" parent="Center/Panel/Desk/Right/Bar/Tabs"]
+layout_mode = 2
+toggle_mode = true
+theme_type_variation = &"TabButton"
+text = "Mejoras"
+texture_filter = 1
+
+[node name="Misiones" type="Button" parent="Center/Panel/Desk/Right/Bar/Tabs"]
+layout_mode = 2
+toggle_mode = true
+theme_type_variation = &"TabButton"
+text = "Misiones"
+texture_filter = 1
+
+[node name="Trajes" type="Button" parent="Center/Panel/Desk/Right/Bar/Tabs"]
+layout_mode = 2
+toggle_mode = true
+theme_type_variation = &"TabButton"
+text = "Trajes"
+texture_filter = 1
+
+[node name="Aliados" type="Button" parent="Center/Panel/Desk/Right/Bar/Tabs"]
+layout_mode = 2
+toggle_mode = true
+theme_type_variation = &"TabButton"
+text = "Aliados"
+texture_filter = 1
+
+[node name="Push" type="Control" parent="Center/Panel/Desk/Right/Bar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Core" type="TextureRect" parent="Center/Panel/Desk/Right/Bar"]
+layout_mode = 2
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+texture = SubResource("AtlasTexture_1")
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+size_flags_horizontal = 4
+mouse_filter = 2
+modulate = Color(0.6627, 0.6078, 1.0, 1.0)
+
+[node name="Cores" type="Label" parent="Center/Panel/Desk/Right/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_override_colors/font_color = Color(1.0, 1.0, 1.0, 1.0)
+size_flags_vertical = 4
+theme_type_variation = &"Price"
+
+[node name="Close" type="Button" parent="Center/Panel/Desk/Right/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+icon_alignment = 1
+theme_type_variation = &"ToolButton"
+custom_minimum_size = Vector2(40, 40)
+icon = SubResource("AtlasTexture_2")
+texture_filter = 1
+
+[node name="Page" type="VBoxContainer" parent="Center/Panel/Desk/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="Threat" type="VBoxContainer" parent="Center/Panel/Desk/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Head" type="Label" parent="Center/Panel/Desk/Right/Threat"]
+layout_mode = 2
+text = "Nivel de amenaza"
+theme_type_variation = &"Heading"
+
+[node name="Line" type="HBoxContainer" parent="Center/Panel/Desk/Right/Threat"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Less" type="Button" parent="Center/Panel/Desk/Right/Threat/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(48, 54)
+text = "−"
+texture_filter = 1
+
+[node name="ThreatValue" type="Label" parent="Center/Panel/Desk/Right/Threat/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+custom_minimum_size = Vector2(40, 0)
+theme_override_colors/font_color = Color(1.0, 0.5294, 0.5843, 1.0)
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
+[node name="More" type="Button" parent="Center/Panel/Desk/Right/Threat/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(48, 54)
+text = "+"
+texture_filter = 1
+
+[node name="ThreatText" type="Label" parent="Center/Panel/Desk/Right/Threat/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
+theme_type_variation = &"Small"
+autowrap_mode = 3

@@ -1,0 +1,391 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icons.png" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/banner.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/touch_stick.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/skill_slot.tscn" id="5"]
+
+[sub_resource type="Gradient" id="Gradient_0"]
+offsets = PackedFloat32Array(0.62, 1)
+colors = PackedColorArray(1, 0.12, 0.27, 0, 1, 0.12, 0.27, 0.62)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_1"]
+gradient = SubResource("Gradient_0")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1.05, 1.05)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("2")
+region = Rect2(112, 0, 16, 16)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3"]
+bg_color = Color(1.0, 0.9412, 0.7843, 1.0)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5"]
+atlas = ExtResource("2")
+region = Rect2(64, 64, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6"]
+atlas = ExtResource("2")
+region = Rect2(80, 64, 16, 16)
+
+[node name="Hud" type="Control"]
+layout_mode = 3
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Danger" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+texture = SubResource("GradientTexture2D_1")
+expand_mode = 1
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Health" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+theme_type_variation = &"HudBox"
+offset_left = 25.0
+offset_top = 28.0
+offset_right = 348.0
+offset_bottom = 80.0
+
+[node name="Line" type="HBoxContainer" parent="Health"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heart" type="TextureRect" parent="Health/Line"]
+layout_mode = 2
+texture_filter = 1
+custom_minimum_size = Vector2(24, 24)
+texture = SubResource("AtlasTexture_2")
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+size_flags_horizontal = 4
+mouse_filter = 2
+modulate = Color(1.0, 0.2863, 0.4196, 1.0)
+
+[node name="Meter" type="Control" parent="Health/Line"]
+layout_mode = 2
+custom_minimum_size = Vector2(168, 20)
+size_flags_vertical = 4
+
+[node name="LifeGhost" type="ProgressBar" parent="Health/Line/Meter"]
+unique_name_in_owner = true
+layout_mode = 1
+show_percentage = false
+theme_override_styles/fill = SubResource("StyleBoxFlat_3")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Life" type="ProgressBar" parent="Health/Line/Meter"]
+unique_name_in_owner = true
+layout_mode = 1
+theme_type_variation = &"LifeBar"
+show_percentage = false
+theme_override_styles/background = SubResource("StyleBoxEmpty_4")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Hp" type="Label" parent="Health/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "100 / 100"
+custom_minimum_size = Vector2(98, 0)
+theme_type_variation = &"Hud"
+horizontal_alignment = 1
+
+[node name="Purse" type="PanelContainer" parent="."]
+layout_mode = 1
+theme_type_variation = &"HudBox"
+offset_left = 25.0
+offset_top = 88.0
+offset_right = 60.0
+offset_bottom = 126.0
+
+[node name="Line" type="HBoxContainer" parent="Purse"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Coin" type="TextureRect" parent="Purse/Line"]
+layout_mode = 2
+texture_filter = 1
+custom_minimum_size = Vector2(20, 20)
+texture = SubResource("AtlasTexture_5")
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+size_flags_horizontal = 4
+mouse_filter = 2
+modulate = Color(1.0, 0.8275, 0.298, 1.0)
+
+[node name="Credits" type="Label" parent="Purse/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_type_variation = &"Hud"
+
+[node name="Core" type="TextureRect" parent="Purse/Line"]
+layout_mode = 2
+texture_filter = 1
+custom_minimum_size = Vector2(20, 20)
+texture = SubResource("AtlasTexture_6")
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+size_flags_horizontal = 4
+mouse_filter = 2
+modulate = Color(0.6627, 0.6078, 1.0, 1.0)
+
+[node name="Cores" type="Label" parent="Purse/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_type_variation = &"Hud"
+
+[node name="LivesIcon" type="TextureRect" parent="Purse/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+texture_filter = 1
+custom_minimum_size = Vector2(20, 20)
+texture = SubResource("AtlasTexture_2")
+expand_mode = 1
+stretch_mode = 5
+size_flags_vertical = 4
+size_flags_horizontal = 4
+mouse_filter = 2
+modulate = Color(0.4902, 1.0, 0.6902, 1.0)
+
+[node name="Lives" type="Label" parent="Purse/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+theme_type_variation = &"Hud"
+
+[node name="Tray" type="GridContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+columns = 2
+offset_left = 25.0
+offset_top = 140.0
+offset_right = 100.0
+offset_bottom = 300.0
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 5
+
+[node name="Middle" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_right = 300.0
+offset_top = 28.0
+offset_bottom = 130.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="WaveBox" type="PanelContainer" parent="Middle"]
+layout_mode = 2
+theme_type_variation = &"HudBox"
+size_flags_horizontal = 4
+
+[node name="Line" type="HBoxContainer" parent="Middle/WaveBox"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Wave" type="Label" parent="Middle/WaveBox/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SALA 01 / 11"
+theme_override_colors/font_color = Color(1.0, 0.8275, 0.298, 1.0)
+theme_type_variation = &"Hud"
+
+[node name="WaveExtra" type="Label" parent="Middle/WaveBox/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = " · 0/6"
+theme_type_variation = &"Hud"
+
+[node name="Boss" type="PanelContainer" parent="Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudBox"
+size_flags_horizontal = 4
+visible = false
+
+[node name="Line" type="HBoxContainer" parent="Middle/Boss"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="BossName" type="Label" parent="Middle/Boss/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TITÁN"
+theme_override_colors/font_color = Color(1.0, 0.8118, 0.2902, 1.0)
+theme_type_variation = &"Hud"
+
+[node name="BossLife" type="ProgressBar" parent="Middle/Boss/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FoeBar"
+max_value = 1.0
+step = 0.001
+show_percentage = false
+custom_minimum_size = Vector2(320, 20)
+size_flags_vertical = 4
+
+[node name="Flair" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -122.0
+offset_right = -26.0
+offset_top = 104.0
+offset_bottom = 240.0
+visible = false
+mouse_filter = 2
+theme_override_constants/separation = -4
+
+[node name="Grade" type="Label" parent="Flair"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "C"
+theme_override_font_sizes/font_size = 92
+theme_override_colors/font_color = Color(1.0, 1.0, 1.0, 1.0)
+offset_transform_enabled = true
+theme_type_variation = &"Title"
+horizontal_alignment = 1
+
+[node name="FlairBar" type="ProgressBar" parent="Flair"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 1.0
+step = 0.01
+show_percentage = false
+theme_type_variation = &"GoldBar"
+custom_minimum_size = Vector2(96, 12)
+
+[node name="Cap" type="Label" parent="Flair"]
+layout_mode = 2
+text = "ESTILO"
+theme_override_font_sizes/font_size = 12
+theme_type_variation = &"Tiny"
+horizontal_alignment = 1
+
+[node name="Banner" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+anchor_top = 0.42
+anchor_bottom = 0.62
+visible = false
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="NoticeSpot" type="CenterContainer" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+anchor_top = 0.68
+anchor_bottom = 0.86
+mouse_filter = 2
+
+[node name="Notice" type="PanelContainer" parent="NoticeSpot"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"NoticeBox"
+visible = false
+
+[node name="Words" type="VBoxContainer" parent="NoticeSpot/Notice"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="NoticeTitle" type="Label" parent="NoticeSpot/Notice/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "AVISO"
+theme_override_font_sizes/font_size = 36
+theme_type_variation = &"Hud"
+horizontal_alignment = 1
+
+[node name="NoticeText" type="Label" parent="NoticeSpot/Notice/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+theme_override_font_sizes/font_size = 23
+theme_type_variation = &"Hud"
+horizontal_alignment = 1
+
+[node name="Stick" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 0.4
+anchor_right = 0.4
+anchor_bottom = 1.0
+visible = false
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="Skills" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Fire" parent="Skills" instance=ExtResource("5")]
+layout_mode = 1
+action = &"fire"
+icon = &"power"
+tone = Color(0.0902, 1.0, 0.8549, 1.0)
+
+[node name="Special" parent="Skills" instance=ExtResource("5")]
+layout_mode = 1
+action = &"special"
+icon = &"pierce"
+tone = Color(0.0902, 1.0, 0.8549, 1.0)
+
+[node name="Dash" parent="Skills" instance=ExtResource("5")]
+layout_mode = 1
+action = &"dash"
+icon = &"boots"
+tone = Color(0.0902, 1.0, 0.8549, 1.0)
+
+[node name="Shock" parent="Skills" instance=ExtResource("5")]
+layout_mode = 1
+action = &"shock"
+icon = &"storm"
+tone = Color(0.0902, 1.0, 0.8549, 1.0)
+
+[node name="Over" parent="Skills" instance=ExtResource("5")]
+layout_mode = 1
+action = &"over"
+icon = &"limit"
+tone = Color(0.4902, 1.0, 0.8784, 1.0)
+
+[node name="Ally" parent="Skills" instance=ExtResource("5")]
+layout_mode = 1
+action = &"ally"
+icon = &"kite"
+tone = Color(1.0, 0.5608, 0.4196, 1.0)
+
+[node name="Ult" parent="Skills" instance=ExtResource("5")]
+layout_mode = 1
+action = &"ult"
+icon = &"charge"
+tone = Color(1.0, 0.8275, 0.298, 1.0)

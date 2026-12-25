@@ -1,0 +1,272 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/end_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/doll.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icons.png" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0"]
+bg_color = Color(0.851, 0.7804, 0.6118, 1.0)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+atlas = ExtResource("3")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("3")
+region = Rect2(16, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
+atlas = ExtResource("3")
+region = Rect2(96, 16, 16, 16)
+
+[node name="EndScreen" type="Control" node_paths=PackedStringArray("first")]
+script = ExtResource("1")
+layout_mode = 3
+visible = false
+first = NodePath("Center/Panel/Desk/After/Buttons/Again")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+layout_mode = 2
+
+[node name="Desk" type="HBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 44
+
+[node name="Paper" type="PanelContainer" parent="Center/Panel/Desk"]
+layout_mode = 2
+theme_type_variation = &"PaperBox"
+custom_minimum_size = Vector2(372, 0)
+size_flags_vertical = 4
+offset_transform_enabled = true
+offset_transform_rotation = -0.035
+
+[node name="Column" type="VBoxContainer" parent="Center/Panel/Desk/Paper"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Head" type="HBoxContainer" parent="Center/Panel/Desk/Paper/Column"]
+layout_mode = 2
+
+[node name="Brand" type="Label" parent="Center/Panel/Desk/Paper/Column/Head"]
+layout_mode = 2
+text = "EL CÉNIT"
+size_flags_horizontal = 3
+theme_type_variation = &"PaperTitle"
+
+[node name="Issue" type="Label" parent="Center/Panel/Desk/Paper/Column/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Edición n.º 1"
+size_flags_vertical = 4
+theme_type_variation = &"PaperText"
+
+[node name="Rule" type="ColorRect" parent="Center/Panel/Desk/Paper/Column"]
+layout_mode = 2
+color = Color(0.1098, 0.0941, 0.1882, 1.0)
+custom_minimum_size = Vector2(0, 3)
+
+[node name="Photo" type="PanelContainer" parent="Center/Panel/Desk/Paper/Column"]
+layout_mode = 2
+theme_type_variation = &"PaperBox"
+theme_override_styles/panel = SubResource("StyleBoxFlat_0")
+
+[node name="Doll" parent="Center/Panel/Desk/Paper/Column/Photo" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(330, 150)
+foot = Vector2(0.5, 0.9)
+
+[node name="Headline" type="Label" parent="Center/Panel/Desk/Paper/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Titular"
+theme_override_font_sizes/font_size = 32
+theme_type_variation = &"PaperTitle"
+autowrap_mode = 3
+
+[node name="Story" type="Label" parent="Center/Panel/Desk/Paper/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Texto"
+theme_type_variation = &"PaperText"
+autowrap_mode = 3
+
+[node name="After" type="VBoxContainer" parent="Center/Panel/Desk"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 0)
+theme_override_constants/separation = 10
+
+[node name="Verdict" type="Label" parent="Center/Panel/Desk/After"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "DERROTA"
+theme_type_variation = &"Title"
+horizontal_alignment = 1
+
+[node name="Stats" type="HBoxContainer" parent="Center/Panel/Desk/After"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 26
+
+[node name="RoomBox" type="VBoxContainer" parent="Center/Panel/Desk/After/Stats"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="Room" type="Label" parent="Center/Panel/Desk/After/Stats/RoomBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1.0, 1.0, 1.0, 1.0)
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
+[node name="Cap" type="Label" parent="Center/Panel/Desk/After/Stats/RoomBox"]
+layout_mode = 2
+text = "SALA"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.5529, 0.5451, 0.7098, 1.0)
+theme_type_variation = &"Tiny"
+horizontal_alignment = 1
+
+[node name="KillsBox" type="VBoxContainer" parent="Center/Panel/Desk/After/Stats"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="Kills" type="Label" parent="Center/Panel/Desk/After/Stats/KillsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1.0, 1.0, 1.0, 1.0)
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
+[node name="Cap" type="Label" parent="Center/Panel/Desk/After/Stats/KillsBox"]
+layout_mode = 2
+text = "BAJAS"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.5529, 0.5451, 0.7098, 1.0)
+theme_type_variation = &"Tiny"
+horizontal_alignment = 1
+
+[node name="TimeBox" type="VBoxContainer" parent="Center/Panel/Desk/After/Stats"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="Time" type="Label" parent="Center/Panel/Desk/After/Stats/TimeBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1.0, 1.0, 1.0, 1.0)
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
+[node name="Cap" type="Label" parent="Center/Panel/Desk/After/Stats/TimeBox"]
+layout_mode = 2
+text = "TIEMPO"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.5529, 0.5451, 0.7098, 1.0)
+theme_type_variation = &"Tiny"
+horizontal_alignment = 1
+
+[node name="CoresBox" type="VBoxContainer" parent="Center/Panel/Desk/After/Stats"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="Cores" type="Label" parent="Center/Panel/Desk/After/Stats/CoresBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(0.7882, 0.749, 1.0, 1.0)
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
+[node name="Cap" type="Label" parent="Center/Panel/Desk/After/Stats/CoresBox"]
+layout_mode = 2
+text = "NÚCLEOS"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.5529, 0.5451, 0.7098, 1.0)
+theme_type_variation = &"Tiny"
+horizontal_alignment = 1
+
+[node name="FansBox" type="VBoxContainer" parent="Center/Panel/Desk/After/Stats"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="Fans" type="Label" parent="Center/Panel/Desk/After/Stats/FansBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1.0, 0.8275, 0.298, 1.0)
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
+[node name="Cap" type="Label" parent="Center/Panel/Desk/After/Stats/FansBox"]
+layout_mode = 2
+text = "SEGUIDORES"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.5529, 0.5451, 0.7098, 1.0)
+theme_type_variation = &"Tiny"
+horizontal_alignment = 1
+
+[node name="News" type="Label" parent="Center/Panel/Desk/After"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+custom_minimum_size = Vector2(540, 0)
+theme_override_font_sizes/font_size = 16
+theme_type_variation = &"Small"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Missions" type="VBoxContainer" parent="Center/Panel/Desk/After"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Panel/Desk/After"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Again" type="Button" parent="Center/Panel/Desk/After/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(260, 54)
+icon = SubResource("AtlasTexture_1")
+text = "OTRA PATRULLA"
+texture_filter = 1
+
+[node name="Base" type="Button" parent="Center/Panel/Desk/After/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+custom_minimum_size = Vector2(220, 54)
+icon = SubResource("AtlasTexture_2")
+text = "IR A LA BASE"
+texture_filter = 1
+
+[node name="Home" type="Button" parent="Center/Panel/Desk/After"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(260, 48)
+icon = SubResource("AtlasTexture_3")
+text = "MENÚ PRINCIPAL"
+texture_filter = 1

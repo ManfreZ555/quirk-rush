@@ -1,0 +1,11 @@
+*.gd text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.godot text eol=lf
+*.import text eol=lf
+*.gdshader text eol=lf
+*.png binary
+*.webp binary
+*.wav binary
+*.mp3 binary
+*.ttf binary

@@ -1,0 +1,13 @@
+[gd_resource type="StyleBox" script_class="CutBox" format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/cut_box.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+border = Color(0.6, 0.592, 0.737, 1)
+border_width = 3
+lip_height = 6
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 18.0

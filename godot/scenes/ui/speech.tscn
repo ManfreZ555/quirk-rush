@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/speech.gd" id="1"]
+
+[node name="Speech" type="HBoxContainer" node_paths=PackedStringArray("frame")]
+script = ExtResource("1")
+layout_mode = 3
+frame = NodePath("Frame")
+theme_override_constants/separation = 20
+
+[node name="Frame" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"CardBox"
+
+[node name="Portrait" type="TextureRect" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+texture_filter = 1
+custom_minimum_size = Vector2(136, 136)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="Name" type="Label" parent="Words"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Mentor"
+theme_type_variation = &"Name"
+
+[node name="Tag" type="Label" parent="Words"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Héroe"
+theme_override_colors/font_color = Color(0.8353, 0.8314, 0.9255, 1.0)
+theme_type_variation = &"Tiny"
+
+[node name="Line" type="Label" parent="Words"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "…"
+theme_override_colors/font_color = Color(1.0, 1.0, 1.0, 1.0)
+theme_override_font_sizes/font_size = 19
+custom_minimum_size = Vector2(520, 54)
+visible_characters_behavior = 1
+autowrap_mode = 3

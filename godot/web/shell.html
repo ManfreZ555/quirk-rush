@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>$GODOT_PROJECT_NAME</title>
+<meta name="claude:search" content="Quirk Rush, versión hecha con Godot: un juego de acción en pixel art que se juega en el navegador. Llevas a un joven héroe por once salas de una ciudad de neón, eligiendo dones entre combates, hasta enfrentarte al Titán. Roguelite de acción con vista cenital, combos, esquivas y compañeros que acuden a ayudar. Se maneja con teclado y ratón, mando o pantalla táctil.">
+<style>
+html, body { margin: 0; height: 100%; background: #08071e; overflow: hidden; touch-action: none; }
+canvas { display: block; outline: none; }
+#load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; color: #d5d4ec; font: 600 17px/1.5 ui-monospace, Menlo, Consolas, monospace; background: radial-gradient(circle at 50% 40%, #2a1650, #08071e 65%); }
+#load b { font-size: clamp(38px, 9vw, 72px); line-height: .95; letter-spacing: -.02em; color: #fff; transform: skew(-8deg) rotate(-4deg); text-shadow: 0 5px 0 #08071e; }
+#load b span { display: block; color: #17ffda; }
+#bar { width: min(320px, 70vw); height: 14px; border: 3px solid #9997bc; background: #0d0b27; }
+#bar i { display: block; height: 100%; width: 0; background: #ffd34c; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Tu navegador no admite este juego.</canvas>
+<div id="load"><b>QUIRK<span>RUSH</span></b><div id="bar"><i></i></div><div id="text">Cargando la ciudad…</div></div>
+<script src="$GODOT_URL"></script>
+<script>
+{
+	const config = $GODOT_CONFIG, box = document.getElementById("load"), text = document.getElementById("text"), fill = document.querySelector("#bar i");
+	const fail = why => { box.hidden = false; box.style.display = ""; text.textContent = "No se pudo abrir el juego: " + why; };
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (missing.length) fail("a este navegador le falta " + missing.join(", "));
+	else new Engine(config).startGame({
+		onProgress: (now, total) => { if (total > 0) fill.style.width = 100 * now / total + "%"; if (total > 0 && now >= total) text.textContent = "Encendiendo las luces…"; },
+	}).then(() => { box.style.display = "none"; }, e => fail(e && e.message || e));
+}
+</script>
+</body>
+</html>
