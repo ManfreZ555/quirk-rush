@@ -2,6 +2,8 @@
 
 Proyecto para **Godot 4.8** (GDScript, renderizador Compatibility). Ábrelo desde el editor con *Importar* → `godot/project.godot` y pulsa F5.
 
+La primera vez saldrán unos errores rojos sobre las fuentes y `theme.tres`: el tema se lee antes de que terminen de importarse. Cierra el proyecto, vuelve a abrirlo y desaparecen.
+
 ## Dónde tocar cada cosa
 
 | Quiero cambiar… | Archivo |
