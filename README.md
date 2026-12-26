@@ -21,11 +21,19 @@ Elige uno en la Base, pestaña Aliados. Acude cuando lo llamas y se recarga en 3
 | Tinta | Manchas que frenan y marcan: un 20 % más de daño | Ayudante |
 | Tictac | Detiene a los rivales y sus balas durante 3 s | Profesional |
 
+## Antes de salir
+
+![Juramento de Héroe](docs/juramento.png)
+
+- **Amuletos:** llevas uno por patrulla. Cuatro hacen que un mentor te dé el primer don, raro o mejor; los otros dan créditos, vida, un aliado más rápido o una segunda oportunidad. Se consiguen al conocer mentores, subir de licencia y ganar el Festival.
+- **Juramento de Héroe:** se abre al vencer al Titán. Son ocho condiciones con rangos (rivales más duros, menos curas, límite de tiempo…) que suman hasta 25 puntos de peligro. Cada punto da un 8 % más de núcleos y un 6 % más de seguidores, y superar tu récord tiene premio.
+- **Modo Apoyo:** en Opciones, si quieres una partida más llevadera. Recibes un 20 % menos de daño, y un 2 % menos con cada derrota, hasta el 80 %. No quita premios.
+
 ## Jugar
 
-Descarga `Quirk-Rush_v0.6.0.html` y ábrelo en un navegador de escritorio reciente. Es un solo archivo de 15 MB y funciona sin conexión.
+Descarga `Quirk-Rush_v0.7.0.html` y ábrelo en un navegador de escritorio reciente. Es un solo archivo de 15 MB y funciona sin conexión.
 
-Para verlo por dentro o crear un ejecutable, abre `godot/project.godot` con Godot 4.8. El progreso de la v0.5.0 no pasa a esta versión.
+Para verlo por dentro o crear un ejecutable, abre `godot/project.godot` con Godot 4.8. El progreso de la v0.6.0 se conserva y tu nivel de amenaza pasa a ser un juramento parecido; el de la v0.5.0 no pasa.
 
 | Acción | Teclado y ratón | Mando |
 | --- | --- | --- |

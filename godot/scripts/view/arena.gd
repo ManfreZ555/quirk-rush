@@ -25,6 +25,7 @@ var _pieces: Dictionary[RefCounted, SetPiece] = {}
 var _ghosts: Array[GhostView] = []
 var _ghost_wait: float = 0.0
 var _shake: float = 0.0
+var _shake_clock: float = 0.0   ## Tiempo real: la cámara vibra aunque la acción se congele.
 var _zoom: float = 0.0
 var _flash: float = 0.0
 var _flash_color := Color.WHITE
@@ -319,6 +320,7 @@ func _kick(power: float, zoom: float) -> void:
 
 
 func _update_camera(dt: float) -> void:
+	_shake_clock += dt
 	_shake *= exp(-dt * 11.0)
 	_zoom *= exp(-dt * 6.0)
 	if _shake < 0.12:
@@ -326,7 +328,7 @@ func _update_camera(dt: float) -> void:
 	if _zoom < 0.002:
 		_zoom = 0.0
 	_field.pivot_offset = _field.size / 2.0
-	_field.position = Vector2(sin(_clock * 71.0), cos(_clock * 93.0) * 0.8) * _shake * 2.0
+	_field.position = Vector2(sin(_shake_clock * 71.0), cos(_shake_clock * 93.0) * 0.8) * _shake * 2.0
 	_field.scale = Vector2.ONE * (1.0 + _zoom + _shake * 0.0075)
 
 

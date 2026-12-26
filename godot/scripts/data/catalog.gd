@@ -21,6 +21,8 @@ const SLOT_NAMES: Dictionary[String, String] = {"attack": "Ataque", "special": "
 @export var upgrades: Array[UpgradeData] = []
 @export var missions: Array[MissionData] = []
 @export var costumes: Array[CostumeData] = []
+@export var vows: Array[VowData] = []
+@export var charms: Array[CharmData] = []
 
 var _index: Dictionary[StringName, Dictionary] = {}
 
@@ -64,6 +66,14 @@ func mission(id: StringName) -> MissionData:
 
 func costume(id: StringName) -> CostumeData:
 	return _find(&"costume", costumes, id)
+
+
+func vow(id: StringName) -> VowData:
+	return _find(&"vow", vows, id)
+
+
+func charm(id: StringName) -> CharmData:
+	return _find(&"charm", charms, id)
 
 
 ## Color de un don: el de su mentor, o el de las sinergias.

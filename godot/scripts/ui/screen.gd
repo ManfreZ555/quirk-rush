@@ -18,6 +18,11 @@ func close() -> void:
 	visible = false
 
 
+## Vuelve un paso dentro de la pantalla. Devuelve si había a dónde volver.
+func step_back() -> bool:
+	return false
+
+
 ## Marca ya la opción principal; se usa en los menús, no en las ofertas.
 func focus_first() -> void:
 	if first and first.is_visible_in_tree():

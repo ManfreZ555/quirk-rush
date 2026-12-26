@@ -16,9 +16,13 @@ func setup(icon_id: StringName, tone: Color, title: String, description: String 
 		_icon.texture = Palette.icon(icon_id)
 		_icon.modulate = tone
 	_title.text = title
+	set_description(description)
+	set_value("")
+
+
+func set_description(description: String) -> void:
 	_text.text = description
 	_text.visible = not description.is_empty()
-	set_value("")
 
 
 func set_value(value: String, with_core: bool = false) -> void:

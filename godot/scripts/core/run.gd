@@ -23,6 +23,12 @@ const ENTER_TIME: float = 0.42   ## Lo que tarda en abrirse el telón de cada sa
 const SUBSTEP: float = 90.0
 const SWING_POSES: Array[StringName] = [&"jab", &"cross", &"heavy", &"lunge"]
 const LANCE_WAIT: PackedFloat64Array = [0.25, 0.25, 0.46, 0.34]
+const BUFFER_TIME: float = 0.13       ## Lo que se recuerda una pulsación que llega pronto.
+const FIRE_BUFFER: float = 0.2        ## El ataque, algo más: así cubre la esquiva entera.
+const SPECIAL_STOP: float = 0.05      ## Congelación de los golpes fuertes al conectar.
+const PULSE_STOP: float = 0.05
+const SPIKE_STOP: float = 0.04
+const OVERTIME_DAMAGE: int = 3        ## Vida por segundo que quita el Contrarreloj al agotarse.
 const FLAIR_REPEAT: PackedFloat64Array = [1.0, 0.75, 0.5, 0.32, 0.2]
 
 static var _swings: Array[Swing] = [
@@ -56,11 +62,15 @@ var perks: Dictionary[StringName, bool] = {}
 var boons: Dictionary[StringName, int] = {}
 var met: Dictionary[StringName, bool] = {}
 var stats := Sim.Stats.new()
-var buffer: Dictionary[StringName, float] = {&"dash": 0.0, &"special": 0.0, &"shock": 0.0, &"ult": 0.0, &"over": 0.0, &"ally": 0.0}
+var buffer: Dictionary[StringName, float] = {&"dash": 0.0, &"special": 0.0, &"shock": 0.0, &"ult": 0.0, &"over": 0.0, &"ally": 0.0, &"fire": 0.0}
 
 var style: StringName = &"punos"
 var levels: Dictionary = {}
-var threat: int = 0
+var oath: Dictionary[StringName, int] = {}   ## Juramento de Héroe: condición → rango.
+var charm: StringName = &""           ## Amuleto elegido en la base.
+var charm_used: bool = false          ## Los amuletos de un solo uso ya han actuado.
+var support: float = 0.0              ## Modo Apoyo: parte del daño que se perdona.
+var time_left: float = INF            ## Segundos del Contrarreloj; INF si no hay límite.
 var strength: float = 0.0
 var luck: int = 0
 var freeze: float = 0.0
@@ -100,7 +110,11 @@ var offer: Sim.Offer:
 var zone: int:
 	get: return 2 if type == &"boss" else 3 if type == &"duel" else 1 if room >= 5 else 0
 var foe_damage: float:
-	get: return (1.25 + (room - 1) * 0.075) * (1.0 + threat * 0.2)
+	get: return (1.25 + (room - 1) * 0.075) * (1.0 + vow(&"golpes") / 100.0)
+var rage_at: float:   ## Parte de la vida a la que se enfurecen el rival y el Titán.
+	get: return vow(&"titan") / 100.0 if oath.has(&"titan") else 0.5
+var call_time: float:
+	get: return GameData.CALL_TIME / (1.0 + charm_value(&"silbato") / 100.0)
 var haste: float:
 	get: return (1.4 if perks.has(&"speed") else 1.0) * (1.2 if hero.over else 1.0)
 var attack_power: float:
@@ -118,31 +132,39 @@ var _combo_time: float = 0.0
 var _dash_dir: float = 0.0
 var _dash_gap: float = 0.0
 var _hand: bool = false
+var _fire_held: bool = false
+var _stops: Dictionary[StringName, bool] = {}   ## Golpes lanzados que aún pueden congelar la acción.
+var _overtime: float = 0.0
+var _heal_rest: float = 0.0
 
 
 # ---------- crear, guardar y continuar ----------
 
-static func create(p_style: StringName, p_levels: Dictionary, p_threat: int, p_met: Array, p_ally: StringName, p_dice: Dice = null) -> Run:
+static func create(p_style: StringName, p_levels: Dictionary, p_oath: Dictionary[StringName, int], p_met: Array, p_ally: StringName, p_dice: Dice = null, p_charm: StringName = &"") -> Run:
 	var run := Run.new()
-	run._setup(p_style, p_levels, p_threat, p_met, p_ally, p_dice)
+	run._setup(p_style, p_levels, p_oath, p_met, p_ally, p_dice, p_charm)
 	var ids: Array[StringName] = []
 	for m: MentorData in GameData.catalog.mentors:
 		ids.append(m.id)
-	run.enter_room(Sim.Door.new(&"fight", Sim.Reward.new(&"boon", run.dice.pick(ids))))
+	var first: StringName = run.dice.pick(ids)
+	if run.charm_mentor():
+		first = run.charm_mentor()
+	run.enter_room(Sim.Door.new(&"fight", Sim.Reward.new(&"boon", first)))
 	return run
 
 
-func _setup(p_style: StringName, p_levels: Dictionary, p_threat: int, p_met: Array, p_ally: StringName, p_dice: Dice) -> void:
+func _setup(p_style: StringName, p_levels: Dictionary, p_oath: Dictionary[StringName, int], p_met: Array, p_ally: StringName, p_dice: Dice, p_charm: StringName) -> void:
 	dice = p_dice if p_dice else Dice.new()
 	style = p_style
 	levels = p_levels
-	threat = p_threat
+	oath = p_oath.duplicate()
+	charm = p_charm if GameData.catalog.charm(p_charm) else &""
 	ally = p_ally if GameData.catalog.ally(p_ally) else &"cometa"
 	for id: Variant in p_met:
 		met[StringName(id)] = true
 	strength = _level("fuerza") * 0.05
 	luck = _level("contactos")
-	credits = _level("ahorros") * 35
+	credits = _level("ahorros") * 35 + charm_value(&"vale")
 	hero.max_hp = 100 + _level("vida") * 10
 	hero.hp = hero.max_hp
 	hero.max_dashes = 1 + _level("reflejos")
@@ -160,7 +182,7 @@ func _level(id: String) -> int:
 func snapshot() -> Dictionary:
 	var h: Hero = hero
 	return {
-		"v": 1, "ally": String(ally), "call": call_wait, "style": String(style), "threat": threat, "levels": levels.duplicate(),
+		"v": 1, "ally": String(ally), "call": call_wait, "style": String(style), "oath": Oath.write(oath), "charm": String(charm), "charm_used": charm_used, "levels": levels.duplicate(),
 		"met": met.keys().map(func(id: StringName) -> String: return String(id)),
 		"door": {"type": String(door.type), "reward": String(door.reward.type), "mentor": String(door.reward.mentor), "hard": door.hard, "rescue": door.rescue},
 		"room": room - 1, "credits": credits, "cores": cores_won, "time": time, "kills": kills, "rescue_seen": rescue_seen, "stats": stats.to_dict(),
@@ -177,7 +199,9 @@ static func resume(s: Dictionary) -> Run:
 	if int(s.get("v", 0)) != 1 or d.is_empty() or h.is_empty() or not GameData.catalog.style(StringName(s.get("style", ""))):
 		return null
 	var run := Run.new()
-	run._setup(StringName(s["style"]), s.get("levels", {}), int(s.get("threat", 0)), s.get("met", []), StringName(s.get("ally", "cometa")), null)
+	var sworn: Dictionary[StringName, int] = Oath.read(s["oath"]) if s.has("oath") else Oath.from_threat(int(s.get("threat", 0)))
+	run._setup(StringName(s["style"]), s.get("levels", {}), sworn, s.get("met", []), StringName(s.get("ally", "cometa")), null, StringName(str(s.get("charm", ""))))
+	run.charm_used = s.get("charm_used") == true
 	run.credits = int(s.get("credits", 0))
 	run.cores_won = int(s.get("cores", 0))
 	run.time = float(s.get("time", 0.0))
@@ -239,6 +263,21 @@ func has(id: StringName) -> bool:
 
 func val(id: StringName) -> float:
 	return GameData.catalog.boon(id).value(boons[id]) if boons.has(id) else 0.0
+
+
+## Valor de una condición del juramento; 0 si no está activa.
+func vow(id: StringName) -> int:
+	return GameData.catalog.vow(id).value(oath[id]) if oath.has(id) else 0
+
+
+## Valor del amuleto, si es el que llevas.
+func charm_value(id: StringName) -> int:
+	return GameData.catalog.charm(id).value if charm == id else 0
+
+
+## Mentor al que llama tu amuleto; vacío si no llama a ninguno.
+func charm_mentor() -> StringName:
+	return GameData.catalog.charm(charm).mentor if charm else &""
 
 
 func bubble(who: Actor, text: String, t: float = 2.2) -> void:
@@ -321,6 +360,9 @@ func enter_room(p_door: Sim.Door, p_rescue: bool = false) -> void:
 	boss_name = ""
 	_boss_max = 1.0
 	hazard = 0.0
+	time_left = _time_limit()
+	_overtime = 0.0
+	_stops.clear()
 	var h: Hero = hero
 	h.pos = Vector2(320.0, 225.0 if room == 1 else 286.0)
 	h.invuln = 0.6
@@ -339,6 +381,18 @@ func enter_room(p_door: Sim.Door, p_rescue: bool = false) -> void:
 	RoomFactory.fill(self)
 
 
+## Segundos que da el Contrarreloj en esta sala.
+func _time_limit() -> float:
+	var base: float = vow(&"reloj")
+	if base == 0.0 or type == &"shop":
+		return INF
+	if type == &"boss":
+		return base * 3.0
+	if type == &"elite" or type == &"duel":
+		return base * 1.5
+	return base + (25.0 if rescue else 0.0)
+
+
 func _next_pack() -> void:
 	var specs: Array = packs[pack]
 	pack += 1
@@ -351,7 +405,7 @@ func _next_pack() -> void:
 func spawn(spec: Sim.Spec, at: Vector2, delay: float) -> void:
 	var data: FoeData = GameData.catalog.foe(spec.kind)
 	var unique: bool = spec.kind == &"boss" or spec.kind == &"rival"
-	var grow: float = (1.0 if unique else 1.0 + (room - 1) * 0.19) * (1.0 + threat * 0.2)
+	var grow: float = (1.0 if unique else 1.0 + (room - 1) * 0.19) * (1.0 + vow(&"dureza") / 100.0)
 	var hp: int = roundi(data.hp * grow * (1.7 if spec.boss and not unique else 1.0))
 	warn(&"spawn", null, at, data.radius + 7.0, delay, func() -> void: _appear(spec, data, at, hp), at)
 
@@ -367,7 +421,7 @@ func _appear(spec: Sim.Spec, data: FoeData, at: Vector2, hp: int) -> void:
 	e.max_hp = hp
 	e.max_armor = roundi(hp * 0.5) if spec.elite else 0
 	e.armor = e.max_armor
-	e.speed = data.speed * (1.0 + room * 0.02) * (1.0 + threat * 0.05)
+	e.speed = data.speed * (1.0 + room * 0.02)
 	e.radius = data.radius
 	e.facing = 1 if at.x < hero.pos.x else -1
 	e.wait = 1.5 if spec.kind == &"boss" else 0.18
@@ -404,7 +458,7 @@ func _clear_room() -> void:
 		phase = &"won"
 		return
 	slow = 0.5
-	heal(5)
+	heal(5 + charm_value(&"farolillo"))
 	stage = &"loot"
 	stage_time = 0.0
 	pickup = Sim.Pickup.new()
@@ -512,7 +566,10 @@ func add_module(id: StringName) -> void:
 
 
 func heal(n: int) -> void:
-	var k: int = mini(n, hero.max_hp - hero.hp)
+	var wanted: float = n * (1.0 - vow(&"curas") / 100.0) + _heal_rest   # los decimales se guardan para la próxima
+	var whole: int = floori(wanted + 0.0001)
+	_heal_rest = maxf(0.0, wanted - whole)
+	var k: int = mini(whole, hero.max_hp - hero.hp)
 	hero.hp += k
 	if k > 0:
 		event(&"heal", hero.pos, 0.0, k)
@@ -530,6 +587,8 @@ func step(dt: float, input: Sim.Controls) -> void:
 	_remember(&"ult", input.ult, dt)
 	_remember(&"over", input.over, dt)
 	_remember(&"ally", input.ally, dt)
+	_remember(&"fire", input.fire and not _fire_held, dt, FIRE_BUFFER)   # solo al pulsar: soltar el botón corta el combo
+	_fire_held = input.fire
 	if freeze > 0.0:
 		freeze -= dt
 		return
@@ -545,8 +604,12 @@ func step(dt: float, input: Sim.Controls) -> void:
 
 
 ## Guarda la pulsación un instante para que no se pierda si llega un pelín pronto.
-func _remember(key: StringName, pressed: bool, dt: float) -> void:
-	buffer[key] = 0.13 if pressed else maxf(0.0, buffer[key] - dt)
+## Con la acción congelada no caduca.
+func _remember(key: StringName, pressed: bool, dt: float, hold: float = BUFFER_TIME) -> void:
+	if pressed:
+		buffer[key] = hold
+	elif freeze <= 0.0:
+		buffer[key] = maxf(0.0, buffer[key] - dt)
 
 
 func _tick(dt: float, input: Sim.Controls) -> void:
@@ -650,6 +713,7 @@ func _update_fight(dt: float) -> void:
 		return
 	if pack < packs.size() and enemies.size() <= 1 and not tells.any(func(t: Sim.Tell) -> bool: return t.kind == &"spawn"):
 		_next_pack()
+	_update_clock(dt)
 	if hazard > 0.0:
 		hazard -= dt
 		if hazard <= 0.0:
@@ -661,6 +725,18 @@ func _update_fight(dt: float) -> void:
 				blast(at, 34.0, 26.0, &"hazard")
 				if Geo.dist(hero.pos, at) < 34.0:
 					hurt(9), at)
+
+
+## Contrarreloj: al agotarse, cada segundo cuesta vida.
+func _update_clock(dt: float) -> void:
+	time_left -= dt
+	if time_left > 0.0:
+		return
+	_overtime -= dt
+	if _overtime <= 0.0:
+		_overtime += 1.0
+		hero.hp = maxi(0, hero.hp - OVERTIME_DAMAGE)
+		event(&"overtime", hero.pos, 0.0, OVERTIME_DAMAGE)
 
 
 ## Rescate: acércate a cada civil hasta liberarlo antes de que se acabe el tiempo.
@@ -769,22 +845,30 @@ func _fall() -> void:
 	var h: Hero = hero
 	if h.lives > 0:
 		h.lives -= 1
-		h.hp = roundi(h.max_hp * 0.5)
-		h.invuln = 1.8
-		slow = 0.7
-		_drop_enemy_shots()
-		var kept: Array[Sim.Tell] = []
-		for t: Sim.Tell in tells:
-			if t.kind == &"spawn":
-				kept.append(t)
-		tells = kept
-		event(&"revive", h.pos, 130.0)
-		push_all(h.pos, 130.0, 20.0, 380.0)
+		_stand_up(roundi(h.max_hp * 0.5))
 	elif type == &"duel":   # en el Festival se pierde el combate, no la partida
 		_lose_duel()
+	elif charm == &"cristal" and not charm_used:
+		charm_used = true
+		_stand_up(charm_value(&"cristal"))
 	else:
 		h.hp = 0
 		phase = &"lost"
+
+
+func _stand_up(hp: int) -> void:
+	var h: Hero = hero
+	h.hp = mini(hp, h.max_hp)
+	h.invuln = 1.8
+	slow = 0.7
+	_drop_enemy_shots()
+	var kept: Array[Sim.Tell] = []
+	for t: Sim.Tell in tells:
+		if t.kind == &"spawn":
+			kept.append(t)
+	tells = kept
+	event(&"revive", h.pos, 130.0)
+	push_all(h.pos, 130.0, 20.0, 380.0)
 
 
 func _lose_duel() -> void:
@@ -837,6 +921,12 @@ func _use(key: StringName) -> bool:
 	return true
 
 
+## Un golpe fuerte congela la acción una sola vez, aunque alcance a varios.
+func _stop_once(key: StringName, t: float) -> void:
+	if _stops.erase(key):
+		freeze = maxf(freeze, t)
+
+
 func _update_hero(dt: float, input: Sim.Controls) -> void:
 	var h: Hero = hero
 	_hero_timers(dt)
@@ -882,7 +972,8 @@ func _update_hero(dt: float, input: Sim.Controls) -> void:
 		_pulse()
 	elif h.cd_special == 0.0 and _use(&"special"):
 		_special(aim)
-	elif input.fire and _fire_cd == 0.0:
+	elif (input.fire or buffer[&"fire"] > 0.0) and _fire_cd == 0.0:
+		buffer[&"fire"] = 0.0
 		match style:
 			&"punos": _swing(aim)
 			&"canon": _shoot(aim)
@@ -1094,6 +1185,8 @@ func _lance(aim: float) -> void:
 	h.attack = 1.0
 	h.push = 90.0 if id < 2 else 40.0
 	h.push_dir = aim
+	if id >= 2:
+		_stops[&"spike"] = true
 	if id == 3:
 		h.act(&"slam", 0.4)
 		_erupt(h.pos, 62.0, 24.0 * mul, 0.06, true)
@@ -1125,6 +1218,7 @@ func _erupt(at: Vector2, r: float, dmg: float, delay: float, proc: bool) -> void
 		event(&"spike", spot, r)
 		_drop_enemy_shots(spot, r)
 		for e: Foe in blast(spot, r, dmg, &"attack", true, 2):
+			_stop_once(&"spike", SPIKE_STOP)
 			if proc:
 				_on_attack(e)
 			shove(e, Geo.angle(hero.pos, e.pos), 210.0 * (1.6 if has(&"contrapeso_attack") else 1.0), true)
@@ -1155,6 +1249,7 @@ func _special(aim: float) -> void:
 	h.cd_special = h.max_special
 	h.attack = 1.0
 	h.act(&"cast", 0.36, aim)
+	_stops[&"special"] = true
 	for a: float in ([-0.32, 0.0, 0.32] if perks.has(&"burst") else [0.0]):
 		bullet(&"special", h.pos, aim + a, 385.0, 15.0, dmg, 0)
 	event(&"special", h.pos, 15.0, 0, Geo.point(h.pos, aim, 100.0))
@@ -1168,7 +1263,10 @@ func _pulse() -> void:
 	h.act(&"slam", 0.42)
 	event(&"shock", h.pos, r)
 	_drop_enemy_shots(h.pos, r)
-	for e: Foe in push_all(h.pos, r, 38.0, 360.0, &"shock"):
+	var struck: Array[Foe] = push_all(h.pos, r, 38.0, 360.0, &"shock")
+	if not struck.is_empty():
+		freeze = maxf(freeze, PULSE_STOP)
+	for e: Foe in struck:
 		if has(&"centella_shock"):
 			_chain(e, 2, val(&"centella_shock"))
 		if has(&"fogon_shock"):
@@ -1283,11 +1381,11 @@ func _freeze_foe(e: Foe, t: float) -> void:
 	event(&"ice", e.pos, e.radius)
 
 
-## Ritmo de un rival según el frío y la tinta.
+## Ritmo de un rival según el juramento, el frío y la tinta.
 func pace(e: Foe) -> float:
-	var k: float = 1.0
+	var k: float = 1.0 + vow(&"prisa") / 100.0
 	if e.chill > 0.0:
-		k = 0.82 if e.kind == &"boss" else 0.6
+		k *= 0.82 if e.kind == &"boss" else 0.6
 	if e.inked > 0.0:
 		k *= 0.85 if e.kind == &"boss" else 0.55
 	return k
@@ -1487,7 +1585,7 @@ func hurt(amount: float) -> void:
 			add_flair(&"dodge", 16.0)
 			event(&"dodge", h.pos, 40.0)
 		return
-	var n: int = maxi(1, roundi(amount * foe_damage * (1.0 - val(&"nevada_passive") / 100.0) * GameData.catalog.style(style).damage_taken))
+	var n: int = maxi(1, roundi(amount * foe_damage * (1.0 - val(&"nevada_passive") / 100.0) * GameData.catalog.style(style).damage_taken * (1.0 - support)))
 	room_hurt = true
 	flair *= 0.55
 	_rerank()
@@ -1563,6 +1661,7 @@ func _shot_hits(s: Sim.Shot) -> bool:
 		var dir: float = atan2(s.vel.y / Geo.FLAT, s.vel.x)
 		if s.kind == &"special":
 			hit(e, s.damage, &"special")
+			_stop_once(&"special", SPECIAL_STOP)
 			_on_special(e)
 			shove(e, dir, 120.0, false)
 		else:

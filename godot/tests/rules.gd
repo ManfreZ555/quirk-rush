@@ -15,7 +15,8 @@ func _initialize() -> void:
 func _run_all() -> void:
 	for test: Callable in [
 		_catalog_is_complete, _same_seed_same_game, _snapshot_resumes, _broken_snapshot_is_refused, _boon_replaces_slot, _shop_charges_once, _doors_open, _dash_is_invulnerable, _limit_burns_out,
-		_progress_round_trip, _progress_ignores_garbage, _upgrades_cost_cores, _winning_pays, _missions_refill, _save_survives_corruption,
+		_early_attack_is_kept, _releasing_attack_stops, _strong_hits_freeze_once, _oath_changes_rules, _overtime_hurts, _charms_work, _support_softens_hits, _old_threat_becomes_oath,
+		_progress_round_trip, _progress_ignores_garbage, _upgrades_cost_cores, _winning_pays, _oath_pays_more, _missions_refill, _save_survives_corruption,
 	]:
 		var before: int = failures
 		test.call()
@@ -32,7 +33,7 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _new_run(number: int = 7, style: StringName = &"punos", levels: Dictionary = {}) -> Run:
-	return Run.create(style, levels, 0, [], &"cometa", Dice.seeded(number))
+	return Run.create(style, levels, {}, [], &"cometa", Dice.seeded(number))
 
 
 ## Juega con el bot hasta la sala pedida, sin dejar que el héroe caiga.
@@ -55,6 +56,12 @@ func _catalog_is_complete() -> void:
 		_check(not b.title.is_empty() and not b.describe(0).contains("{"), "texto del don %s" % b.id)
 	for s: StyleData in c.styles:
 		_check(c.hero(s.hero) != null, "héroe del estilo %s" % s.id)
+	for v: VowData in c.vows:
+		_check(v.costs.size() == v.values.size() and v.max_rank() > 0 and not v.describe(1).contains("{"), "condición %s" % v.id)
+	for a: CharmData in c.charms:
+		_check(not a.describe().contains("{") and (a.mentor == &"" or c.mentor(a.mentor) != null), "amuleto %s" % a.id)
+	for icon: StringName in c.vows.map(func(v: VowData) -> StringName: return v.icon) + c.charms.map(func(a: CharmData) -> StringName: return a.icon):
+		_check(Atlas.ICONS.has(icon), "icono %s" % icon)
 
 
 # ---------- reglas ----------
@@ -170,6 +177,181 @@ func _limit_burns_out() -> void:
 	run.dispose()
 
 
+## Sala vacía con un solo rival quieto delante del héroe.
+func _arena_with(style: StringName, kind: StringName = &"brute", oath: Dictionary[StringName, int] = {}, charm: StringName = &"") -> Run:
+	var run: Run = Run.create(style, {}, oath, [], &"cometa", Dice.seeded(7), charm)
+	run.packs = []
+	run.remaining = 9
+	run.stage = &"fight"
+	run.stage_time = 0.0
+	run._appear(Sim.Spec.new(kind), GameData.catalog.foe(kind), run.hero.pos + Vector2(36, 0), 5000)
+	run.enemies[0].wait = 99.0
+	run.events.clear()
+	return run
+
+
+func _count(run: Run, kind: StringName) -> int:
+	return run.events.filter(func(e: Sim.Event) -> bool: return e.kind == kind).size()
+
+
+## Un toque suelto poco antes de poder pegar, o durante la esquiva, no se pierde.
+func _early_attack_is_kept() -> void:
+	for first: StringName in [&"fire", &"dash"]:
+		for wait: int in [2, 10, 16]:
+			var run: Run = _arena_with(&"punos")
+			var c := Sim.Controls.new()
+			c.set(first, true)
+			run.step(TICK, c)
+			c.set(first, false)
+			for i: int in (8 if first == &"fire" else 0) + wait:
+				run.step(TICK, c)
+			var before: int = _count(run, &"swing")
+			c.fire = true
+			run.step(TICK, c)
+			c.fire = false
+			for i: int in 60:
+				run.step(TICK, c)
+			_check(_count(run, &"swing") == before + 1, "toque tras %s, %d pasos" % [first, wait])
+			run.dispose()
+
+
+func _releasing_attack_stops() -> void:
+	var run: Run = _arena_with(&"punos")
+	var c := Sim.Controls.new()
+	c.fire = true
+	for i: int in 70:
+		run.step(TICK, c)
+	c.fire = false
+	var before: int = _count(run, &"swing")
+	for i: int in 120:
+		run.step(TICK, c)
+	_check(before > 1 and _count(run, &"swing") == before, "soltar el botón corta el combo")
+	run.dispose()
+
+
+func _strong_hits_freeze_once() -> void:
+	for pair: Array in [[&"punos", &"special"], [&"punos", &"shock"], [&"prisma", &"fire"]]:
+		var run: Run = _arena_with(pair[0])
+		run._appear(Sim.Spec.new(&"brute"), GameData.catalog.foe(&"brute"), run.hero.pos + Vector2(62, 0), 5000)
+		if pair[1] == &"fire":
+			run._combo = 2
+			run._combo_time = 0.4
+		var c := Sim.Controls.new()
+		c.set(pair[1], true)
+		var stops: int = 0
+		var was: float = 0.0
+		for i: int in 90:
+			run.step(TICK, c)
+			c.set(pair[1], false)
+			stops += 1 if run.freeze > was else 0
+			was = run.freeze
+		_check(stops == 1, "%s de %s congela una vez, no %d" % [pair[1], pair[0], stops])
+		run.dispose()
+
+
+func _oath_changes_rules() -> void:
+	var plain: Run = _arena_with(&"punos")
+	var hard: Run = _arena_with(&"punos", &"brute", {&"dureza": 3, &"golpes": 3, &"prisa": 2, &"horda": 2, &"curas": 2, &"precios": 2, &"titan": 1})
+	_check(is_equal_approx(hard.foe_damage, plain.foe_damage * 2.0), "daño de los rivales")
+	_check(is_equal_approx(hard.pace(hard.enemies[0]), 1.3) and is_equal_approx(plain.pace(plain.enemies[0]), 1.0), "ritmo de los rivales")
+	_check(is_equal_approx(hard.rage_at, 0.75) and is_equal_approx(plain.rage_at, 0.5), "furia del Titán")
+	_check(RoomFactory.shop_offer(hard).choices[0].cost == 72, "precio del botiquín")
+	for run: Run in [plain, hard]:
+		run.hero.hp = 10
+		for i: int in 10:
+			run.heal(5)
+	_check(plain.hero.hp == 60 and hard.hero.hp == 25, "curas: %d y %d" % [plain.hero.hp, hard.hero.hp])
+	var sizes: PackedInt32Array = [0, 0]
+	for room: int in range(1, 11):
+		plain.room = room
+		hard.room = room
+		for pack: Array in RoomFactory._build_packs(plain):
+			sizes[0] += pack.size()
+		for pack: Array in RoomFactory._build_packs(hard):
+			sizes[1] += pack.size()
+			_check(pack.size() <= RoomFactory.SPAWNS.size(), "caben todos en la sala")
+	_check(sizes[1] > sizes[0] * 1.25, "más rivales: %d y %d" % [sizes[0], sizes[1]])
+	plain.dispose()
+	hard.dispose()
+
+
+func _overtime_hurts() -> void:
+	var run: Run = _arena_with(&"punos", &"brute", {&"reloj": 1})
+	var c := Sim.Controls.new()
+	_check(is_equal_approx(run.time_left, 45.0), "45 segundos por combate")
+	run.time_left = 0.5
+	var hp: int = run.hero.hp
+	for i: int in 50:
+		run.step(TICK, c)
+	_check(run.hero.hp == hp, "con tiempo no duele")
+	for i: int in 260:
+		run.step(TICK, c)
+	_check(run.hero.hp == hp - Run.OVERTIME_DAMAGE * 3, "sin tiempo quita vida cada segundo: %d" % (hp - run.hero.hp))
+	run.dispose()
+
+
+func _charms_work() -> void:
+	for m: MentorData in GameData.catalog.mentors:
+		var run: Run = Run.create(&"punos", {}, {}, [], &"cometa", Dice.seeded(11), m.id)
+		_check(run.door.reward.mentor == m.id, "%s da el primer don" % m.id)
+		var offer: Sim.Offer = RoomFactory.boon_offer(run, m.id, 0.0)
+		_check(offer.choices.all(func(c: Sim.Choice) -> bool: return c.tier >= 1), "y es raro o mejor")
+		_check(run.charm_used and Run.resume(JSON.parse_string(JSON.stringify(run.snapshot()))).charm_used, "una sola vez, también al continuar")
+		run.dispose()
+	var rich: Run = _arena_with(&"punos", &"brute", {}, &"vale")
+	_check(rich.credits == 80, "créditos del vale")
+	rich.dispose()
+	var fast: Run = _arena_with(&"punos", &"brute", {}, &"silbato")
+	AllySquad.call_ally(fast)
+	_check(fast.call_wait < GameData.CALL_TIME * 0.75, "el aliado vuelve antes")
+	fast.dispose()
+	var saved: Run = _arena_with(&"punos", &"brute", {}, &"cristal")
+	for hp: int in [30, 0]:
+		saved.hero.hp = 0
+		saved.step(TICK, Sim.Controls.new())
+		_check(saved.hero.hp == hp, "la esquirla levanta una vez")
+	_check(saved.phase == &"lost", "y la segunda caída es la última")
+	saved.dispose()
+
+
+func _support_softens_hits() -> void:
+	var p := Progress.new()
+	_check(is_equal_approx(p.support_power(), 0.2), "empieza en el 20 %")
+	p.options.support = true
+	for i: int in 40:
+		var run: Run = _new_run()
+		run.phase = &"lost"
+		Career.finish(p, run, false)
+		run.dispose()
+		if i == 0:
+			_check(is_equal_approx(p.support_power(), 0.22), "cada derrota suma un 2 %")
+	_check(is_equal_approx(p.support_power(), 0.8), "tope del 80 %")
+	var lost: PackedInt32Array = []
+	for power: float in [0.0, 0.8]:
+		var run: Run = _arena_with(&"canon")
+		run.support = power
+		run.hero.invuln = 0.0
+		run.hurt(40)
+		lost.append(run.hero.max_hp - run.hero.hp)
+		run.dispose()
+	_check(lost[0] == 50 and lost[1] == 10, "daño recibido: %s" % lost)
+
+
+## Las partidas de la v0.6.0 no se pierden: su amenaza pasa a ser juramento.
+func _old_threat_becomes_oath() -> void:
+	var p: Progress = Progress.from_dict({"cores": 40, "wins": 4, "threat": 2, "max_threat": 3})
+	_check(p.oath == {&"dureza": 2, &"golpes": 2} and p.oath_record == 4 and p.cores == 40, "progreso: %s, récord %d" % [p.oath, p.oath_record])
+	var run: Run = _new_run(3)
+	var old: Dictionary = run.snapshot()
+	for key: String in ["oath", "charm", "charm_used"]:
+		old.erase(key)
+	old["threat"] = 5
+	var back: Run = Run.resume(JSON.parse_string(JSON.stringify(old)))
+	_check(back != null and back.vow(&"dureza") == 70 and back.charm == &"", "partida a medias")
+	back.dispose()
+	run.dispose()
+
+
 # ---------- carrera y guardado ----------
 
 func _progress_round_trip() -> void:
@@ -180,18 +362,25 @@ func _progress_round_trip() -> void:
 	p.costume = &"brasa"
 	p.options.music = 0.25
 	p.options.shake = 0.0
+	p.options.support = true
+	p.support_falls = 4
+	p.wins = 1
+	p.oath = {&"golpes": 2, &"titan": 1}
+	p.oath_record = 5
+	p.charm = &"vale"
 	Career.deal_missions(p)
 	p.missions[0].count = 2
 	var back: Progress = Progress.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
 	_check(back.cores == 33 and back.level_of(&"vida") == 2 and back.costume == &"brasa", "núcleos, mejoras y traje")
-	_check(is_equal_approx(back.options.music, 0.25) and is_zero_approx(back.options.shake), "opciones")
+	_check(is_equal_approx(back.options.music, 0.25) and is_zero_approx(back.options.shake) and back.options.support, "opciones")
+	_check(back.oath == p.oath and back.oath_record == 5 and back.charm == &"vale" and back.support_falls == 4, "juramento, amuleto y Modo Apoyo")
 	_check(back.missions.size() == 3 and back.missions[0].count == 2 and back.missions[0].id == p.missions[0].id, "misiones")
 
 
 func _progress_ignores_garbage() -> void:
-	var p: Progress = Progress.from_dict({"cores": "muchos", "fans": -5, "style": "prisma", "costume": "oro", "ally": 7, "levels": {"vida": 99}, "missions": [["nada", 1], 3], "run": [], "options": {"music": 40, "muted": "sí"}, "threat": 9})
-	_check(p.cores == 0 and p.fans == 0 and p.threat == 0, "números imposibles")
-	_check(p.style == &"punos" and p.costume == &"cenit" and p.ally == &"cometa", "nada bloqueado se cuela")
+	var p: Progress = Progress.from_dict({"cores": "muchos", "fans": -5, "style": "prisma", "costume": "oro", "ally": 7, "levels": {"vida": 99}, "missions": [["nada", 1], 3], "run": [], "options": {"music": 40, "muted": "sí"}, "threat": 9, "charm": "cristal", "support_falls": -3})
+	_check(p.cores == 0 and p.fans == 0 and p.oath.is_empty() and p.support_falls == 0, "números imposibles")
+	_check(p.style == &"punos" and p.costume == &"cenit" and p.ally == &"cometa" and p.charm == &"", "nada bloqueado se cuela")
 	_check(p.level_of(&"vida") == GameData.catalog.upgrade(&"vida").costs.size(), "nivel recortado al máximo")
 	_check(p.missions.is_empty() and p.run.is_empty(), "misiones y partida rotas")
 	_check(is_equal_approx(p.options.music, 1.0) and not p.options.muted, "opciones fuera de rango")
@@ -215,9 +404,22 @@ func _winning_pays() -> void:
 	run.cores_won = 50
 	var s: Career.Summary = Career.finish(p, run, false)
 	_check(s.won and s.fans >= 60 and p.fans == s.fans and p.cores >= 50, "seguidores y núcleos")
-	_check(p.wins == 1 and p.runs == 1 and p.max_threat == 1 and s.unlocked_threat == 1, "sube la amenaza")
+	_check(p.wins == 1 and p.runs == 1 and s.opened_oath and Career.is_oath_open(p), "la primera victoria abre el juramento")
 	_check(s.place_after < s.place_before, "sube en el ranking")
 	run.dispose()
+
+
+func _oath_pays_more() -> void:
+	var p := Progress.new()
+	p.wins = 1
+	for bonus: int in [40, 0]:   # el récord solo se paga una vez
+		var run: Run = _new_run()
+		run.oath = {&"golpes": 3, &"dureza": 1}
+		run.phase = &"won"
+		run.cores_won = 100
+		var s: Career.Summary = Career.finish(p, run, false)
+		_check(s.oath == 5 and s.cores == 140 and s.record_cores == bonus and p.oath_record == 5, "premio de %d puntos: %d y %d" % [s.oath, s.cores, s.record_cores])
+		run.dispose()
 
 
 func _missions_refill() -> void:

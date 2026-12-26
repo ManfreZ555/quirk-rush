@@ -1,6 +1,6 @@
 class_name BaseScreen
 extends Screen
-## La base: carné de héroe, estilo, amenaza, mejoras, misiones, trajes y aliados.
+## La base: carné de héroe, estilo, amuleto, juramento, mejoras, misiones, trajes y aliados.
 
 const ROW: PackedScene = preload("res://scenes/ui/row_button.tscn")
 const MISSION: PackedScene = preload("res://scenes/ui/mission_row.tscn")
@@ -8,6 +8,9 @@ const SUIT: PackedScene = preload("res://scenes/ui/suit_card.tscn")
 const MATE: PackedScene = preload("res://scenes/ui/mate_card.tscn")
 const LOCKED := Color("77759a")
 const QUIET := Color("8d8bb5")
+const DANGER := Color("ff8795")
+const PAGE_TABS: Dictionary[StringName, StringName] = {&"amuletos": &"combate", &"juramento": &"combate"}   ## Páginas que se abren desde otra pestaña.
+const BACK_FOCUS: Dictionary[StringName, StringName] = {&"amuletos": &"CharmRow", &"juramento": &"OathRow"}
 
 var ally_key: String = "F"
 
@@ -23,11 +26,6 @@ var _progress: Progress
 @onready var _cores: Label = %Cores
 @onready var _tabs: HBoxContainer = %Tabs
 @onready var _page: VBoxContainer = %Page
-@onready var _threat: Control = %Threat
-@onready var _threat_value: Label = %ThreatValue
-@onready var _threat_text: Label = %ThreatText
-@onready var _less: Button = %Less
-@onready var _more: Button = %More
 
 
 func _ready() -> void:
@@ -35,8 +33,6 @@ func _ready() -> void:
 	link(%Close, &"home")
 	for tab: Button in _tabs.get_children():
 		tab.pressed.connect(func() -> void: _open_tab(StringName(tab.name.to_lower())))
-	_less.pressed.connect(func() -> void: _change_threat(-1))
-	_more.pressed.connect(func() -> void: _change_threat(1))
 
 
 func open() -> void:
@@ -44,14 +40,36 @@ func open() -> void:
 	_progress = Save.data
 	Career.deal_missions(_progress)
 	_refresh_card()
-	_open_tab(_tab)
+	_open_tab(PAGE_TABS.get(_tab, _tab))
 
 
 func _open_tab(id: StringName) -> void:
 	_tab = id
 	for tab: Button in _tabs.get_children():
-		tab.set_pressed_no_signal(StringName(tab.name.to_lower()) == id)
+		tab.set_pressed_no_signal(StringName(tab.name.to_lower()) == PAGE_TABS.get(id, id))
 	_rebuild()
+
+
+## Entra en una página o vuelve de ella, y deja el foco donde toca.
+func _turn_page(id: StringName) -> void:
+	var from: StringName = _tab
+	_open_tab(id)
+	var next: Control = null
+	if BACK_FOCUS.has(from):
+		next = _page.get_node_or_null(NodePath(BACK_FOCUS[from])) as Control
+	else:
+		for group: Node in _page.get_children():
+			if group is GridContainer:
+				next = group.get_child(0) as Control
+	if next:
+		next.grab_focus()
+
+
+func step_back() -> bool:
+	if not PAGE_TABS.has(_tab):
+		return false
+	_turn_page(PAGE_TABS[_tab])
+	return true
 
 
 func _refresh_card() -> void:
@@ -75,31 +93,50 @@ func _refresh_card() -> void:
 func _rebuild() -> void:
 	var focus: Control = get_viewport().gui_get_focus_owner()
 	var spot: int = -1
-	var holder: Node = null
+	var holder: int = -1   # índice del grupo que contiene el foco; -1 si está suelto en la página
 	if focus and _page.is_ancestor_of(focus):
-		holder = focus.get_parent()
 		spot = focus.get_index()
+		if focus.get_parent() != _page:
+			holder = focus.get_parent().get_index()
 	for old: Node in _page.get_children():
 		_page.remove_child(old)
 		old.queue_free()
-	_threat.visible = _tab == &"combate"
 	match _tab:
 		&"combate": _fill_styles()
+		&"amuletos": _fill_charms()
+		&"juramento": _fill_oath()
 		&"mejoras": _fill_upgrades()
 		&"misiones": _fill_missions()
 		&"trajes": _fill_suits()
 		&"aliados": _fill_allies()
 	if spot >= 0:
-		var group: Node = _page if holder == _page else _page.get_child(_page.get_child_count() - 1)
+		var group: Node = _page if holder < 0 else _page.get_child(mini(holder, _page.get_child_count() - 1))
 		var next := group.get_child(mini(spot, group.get_child_count() - 1)) as Control
 		if next and next.focus_mode != Control.FOCUS_NONE:
 			next.grab_focus()
 
 
-func _add_row() -> RowButton:
+func _add_row(to: Node = _page) -> RowButton:
 	var row: RowButton = ROW.instantiate()
-	_page.add_child(row)
+	to.add_child(row)
 	return row
+
+
+func _add_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 8)
+	grid.add_theme_constant_override(&"v_separation", 8)
+	_page.add_child(grid)
+	return grid
+
+
+func _add_back() -> void:
+	var row: RowButton = _add_row()
+	row.name = &"Back"
+	row.custom_minimum_size.y = 50
+	row.setup(&"back", Palette.MINT, "Volver")
+	row.pressed.connect(func() -> void: _turn_page.call_deferred(&"combate"))
 
 
 func _add_text(text: String) -> void:
@@ -120,11 +157,73 @@ func _fill_styles() -> void:
 		row.setup(s.icon if open_style else &"lock", Color("ffd34c") if chosen_style else QUIET, s.title, s.text if open_style else s.lock_text)
 		row.set_locked(not open_style)
 		row.pressed.connect(func() -> void: _choose(open_style, func() -> void: _progress.style = s.id, &""))
-	var t: int = _progress.threat
-	_threat_value.text = str(t)
-	_less.disabled = t == 0
-	_more.disabled = t >= _progress.max_threat
-	_threat_text.text = "Rivales +%d %% de vida y daño. Núcleos +%d %%." % [t * 20, t * 20] if t > 0 else "Dificultad normal." if _progress.max_threat > 0 else "Vence al Titán para desbloquear el nivel 1."
+	_add_charm_row()
+	_add_oath_row()
+
+
+func _add_charm_row() -> void:
+	var row: RowButton = _add_row()
+	row.name = &"CharmRow"
+	row.custom_minimum_size.y = 72
+	var c: CharmData = GameData.catalog.charm(_progress.charm)
+	if c:
+		row.setup(c.icon, c.color, "Amuleto: %s" % c.title, c.describe())
+	else:
+		row.setup(&"star", QUIET, "Sin amuleto", "Elige uno para llevártelo a la patrulla.")
+	row.set_value("Cambiar" if c else "Elegir")
+	row.pressed.connect(func() -> void: _turn_page.call_deferred(&"amuletos"))
+
+
+func _add_oath_row() -> void:
+	var row: RowButton = _add_row()
+	row.name = &"OathRow"
+	row.custom_minimum_size.y = 72
+	var open_oath: bool = Career.is_oath_open(_progress)
+	var points: int = Oath.points(_progress.oath)
+	row.setup(&"skull" if open_oath else &"lock", DANGER if points else QUIET, "Juramento de Héroe", "Vence al Titán para desbloquearlo." if not open_oath else _oath_prize(points) if points else "Añade condiciones a la patrulla y gana más.")
+	row.set_value(str(points) if points else "")
+	row.set_locked(not open_oath)
+	row.pressed.connect(func() -> void:
+		if open_oath:
+			_turn_page.call_deferred(&"juramento")
+		else:
+			Sound.play(&"no"))
+
+
+func _oath_prize(points: int) -> String:
+	return "%d de peligro: núcleos +%d %%, seguidores +%d %%." % [points, roundi(points * Oath.CORES_PER_POINT * 100.0), roundi(points * Oath.FANS_PER_POINT * 100.0)]
+
+
+func _fill_charms() -> void:
+	_add_text("Solo puedes llevar uno. Púlsalo otra vez para quitártelo.")
+	var grid: GridContainer = _add_grid()
+	for c: CharmData in GameData.catalog.charms:
+		var open_charm: bool = Career.is_charm_open(_progress, c)
+		var worn: bool = _progress.charm == c.id
+		var row: RowButton = _add_row(grid)
+		row.custom_minimum_size = Vector2(292, 92)
+		row.toggle_mode = true
+		row.set_pressed_no_signal(worn)
+		var how: String = "Llega con la licencia «%s»." % GameData.license_of(c.fans) if c.fans > 0 else c.lock_text
+		row.setup(c.icon if open_charm else &"lock", c.color if open_charm else QUIET, c.title, c.describe() if open_charm else how)
+		row.set_locked(not open_charm)
+		row.pressed.connect(func() -> void: _choose(open_charm, func() -> void: _progress.charm = &"" if worn else c.id, &"off" if worn else &"good"))
+	_add_back()
+
+
+func _fill_oath() -> void:
+	var points: int = Oath.points(_progress.oath)
+	_add_text((_oath_prize(points) if points else "Pulsa una condición para subirla de rango; tras el último, se apaga.") + "\nRécord: %d de %d. Superarlo da %d núcleos por punto." % [_progress.oath_record, Oath.max_points(), Oath.RECORD_CORES])
+	var grid: GridContainer = _add_grid()
+	for v: VowData in GameData.catalog.vows:
+		var rank: int = _progress.oath.get(v.id, 0)
+		var row: RowButton = _add_row(grid)
+		row.custom_minimum_size = Vector2(292, 92)
+		row.setup(v.icon, DANGER if rank else QUIET, v.title, v.describe(rank))
+		row.set_pips(rank, v.max_rank())
+		row.set_value(str(v.points(rank)) if rank else "")
+		row.pressed.connect(func() -> void: _choose(true, func() -> void: Oath.cycle(_progress.oath, v.id), &"over" if rank < v.max_rank() else &"off"))
+	_add_back()
 
 
 func _fill_upgrades() -> void:
@@ -165,11 +264,7 @@ func _fill_suits() -> void:
 
 func _fill_allies() -> void:
 	_add_text("Un compañero de clase acude cuando lo llamas con %s. Se recarga en %d s de combate." % [ally_key, int(GameData.CALL_TIME)])
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override(&"h_separation", 8)
-	grid.add_theme_constant_override(&"v_separation", 8)
-	_page.add_child(grid)
+	var grid: GridContainer = _add_grid()
 	for a: AllyData in GameData.catalog.allies:
 		var card: DollCard = MATE.instantiate()
 		grid.add_child(card)
@@ -188,10 +283,4 @@ func _choose(allowed: bool, apply: Callable, sound: StringName) -> void:
 			Sound.play(sound)
 	else:
 		Sound.play(&"no")
-	_rebuild.call_deferred()
-
-
-func _change_threat(step: int) -> void:
-	_progress.threat = clampi(_progress.threat + step, 0, _progress.max_threat)
-	Save.store()
 	_rebuild.call_deferred()

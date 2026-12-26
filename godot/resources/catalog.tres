@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/data/costume_data.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/data/vow_data.gd" id="12"]
+[ext_resource type="Script" path="res://scripts/data/charm_data.gd" id="13"]
 
 [sub_resource type="Resource" id="mentor_centella"]
 script = ExtResource("2")
@@ -735,6 +737,166 @@ title = "Oro"
 fans = 850
 color = Color(1, 0.81569, 0.20392, 1)
 
+[sub_resource type="Resource" id="vow_dureza"]
+script = ExtResource("12")
+id = &"dureza"
+title = "Piel de acero"
+icon = &"power"
+costs = PackedInt32Array(1, 1, 1)
+values = PackedInt32Array(20, 40, 70)
+text = "Los rivales tienen un {v} % más de vida."
+
+[sub_resource type="Resource" id="vow_golpes"]
+script = ExtResource("12")
+id = &"golpes"
+title = "Golpes duros"
+icon = &"fist"
+costs = PackedInt32Array(1, 1, 2)
+values = PackedInt32Array(30, 60, 100)
+text = "Los rivales hacen un {v} % más de daño."
+
+[sub_resource type="Resource" id="vow_prisa"]
+script = ExtResource("12")
+id = &"prisa"
+title = "Sin respiro"
+icon = &"speed"
+costs = PackedInt32Array(2, 2)
+values = PackedInt32Array(15, 30)
+text = "Los rivales se mueven y atacan un {v} % más rápido."
+
+[sub_resource type="Resource" id="vow_horda"]
+script = ExtResource("12")
+id = &"horda"
+title = "Marea alta"
+icon = &"burst"
+costs = PackedInt32Array(1, 2)
+values = PackedInt32Array(25, 50)
+text = "Las oleadas normales traen un {v} % más de rivales."
+
+[sub_resource type="Resource" id="vow_curas"]
+script = ExtResource("12")
+id = &"curas"
+title = "Vendas cortas"
+icon = &"heart"
+costs = PackedInt32Array(1, 2)
+values = PackedInt32Array(35, 70)
+text = "Todo lo que te cura, cura un {v} % menos."
+
+[sub_resource type="Resource" id="vow_reloj"]
+script = ExtResource("12")
+id = &"reloj"
+title = "Contrarreloj"
+icon = &"clock"
+costs = PackedInt32Array(1, 2)
+values = PackedInt32Array(45, 30)
+text = "{v} s por combate, más con jefes. Luego pierdes vida."
+
+[sub_resource type="Resource" id="vow_precios"]
+script = ExtResource("12")
+id = &"precios"
+title = "Precios de escándalo"
+icon = &"coin"
+costs = PackedInt32Array(1, 1)
+values = PackedInt32Array(40, 80)
+text = "En la tienda todo cuesta un {v} % más."
+
+[sub_resource type="Resource" id="vow_titan"]
+script = ExtResource("12")
+id = &"titan"
+title = "Rivales sin freno"
+icon = &"skull"
+costs = PackedInt32Array(3)
+values = PackedInt32Array(75)
+text = "Tu rival y el Titán se enfurecen al {v} % de vida."
+
+[sub_resource type="Resource" id="charm_centella"]
+script = ExtResource("13")
+id = &"centella"
+title = "Dedal de cobre"
+giver = "Doña Centella"
+color = Color(1, 0.86667, 0.34902, 1)
+icon = &"bolt"
+mentor = &"centella"
+text = "Doña Centella te da el primer don, y será raro o mejor."
+lock_text = "Conoce a Doña Centella en una patrulla."
+
+[sub_resource type="Resource" id="charm_fogon"]
+script = ExtResource("13")
+id = &"fogon"
+title = "Cuchara chamuscada"
+giver = "Chef Fogón"
+color = Color(1, 0.49804, 0.24706, 1)
+icon = &"flame"
+mentor = &"fogon"
+text = "Chef Fogón te da el primer don, y será raro o mejor."
+lock_text = "Conoce a Chef Fogón en una patrulla."
+
+[sub_resource type="Resource" id="charm_nevada"]
+script = ExtResource("13")
+id = &"nevada"
+title = "Bufanda de repuesto"
+giver = "Nevada"
+color = Color(0.56078, 0.86275, 1, 1)
+icon = &"snow"
+mentor = &"nevada"
+text = "Nevada te da el primer don, y será raro o mejor."
+lock_text = "Conoce a Nevada en una patrulla."
+
+[sub_resource type="Resource" id="charm_contrapeso"]
+script = ExtResource("13")
+id = &"contrapeso"
+title = "Tuerca de grúa"
+giver = "Contrapeso"
+color = Color(0.77255, 0.5451, 1, 1)
+icon = &"weight"
+mentor = &"contrapeso"
+text = "Contrapeso te da el primer don, y será raro o mejor."
+lock_text = "Conoce a Contrapeso en una patrulla."
+
+[sub_resource type="Resource" id="charm_vale"]
+script = ExtResource("13")
+id = &"vale"
+title = "Vale arrugado"
+giver = "Don Chatarra"
+color = Color(1, 0.82745, 0.29804, 1)
+icon = &"coin"
+value = 80
+text = "Empiezas con {v} créditos más."
+
+[sub_resource type="Resource" id="charm_farolillo"]
+script = ExtResource("13")
+id = &"farolillo"
+title = "Farolillo de papel"
+giver = "Farol"
+color = Color(1, 0.76078, 0.23922, 1)
+icon = &"lantern"
+value = 4
+text = "Recuperas {v} de vida más al despejar cada sala."
+fans = 90
+
+[sub_resource type="Resource" id="charm_silbato"]
+script = ExtResource("13")
+id = &"silbato"
+title = "Silbato de equipo"
+giver = "Tictac"
+color = Color(0.9098, 0.6902, 0.2902, 1)
+icon = &"clock"
+value = 40
+text = "Tu aliado se recarga un {v} % más rápido."
+fans = 240
+
+[sub_resource type="Resource" id="charm_cristal"]
+script = ExtResource("13")
+id = &"cristal"
+title = "Esquirla de Prisma"
+giver = "Prisma"
+color = Color(1, 0.5451, 0.87843, 1)
+icon = &"gem"
+value = 30
+text = "La primera vez que caerías, te levantas con {v} de vida."
+lock_text = "Gana el combate del Festival."
+needs_duel = true
+
 [resource]
 script = ExtResource("1")
 mentors = Array[ExtResource("2")]([SubResource("mentor_centella"), SubResource("mentor_fogon"), SubResource("mentor_nevada"), SubResource("mentor_contrapeso")])
@@ -748,3 +910,5 @@ foes = Array[ExtResource("8")]([SubResource("foe_drone"), SubResource("foe_gunne
 upgrades = Array[ExtResource("9")]([SubResource("upgrade_vida"), SubResource("upgrade_fuerza"), SubResource("upgrade_reflejos"), SubResource("upgrade_segunda"), SubResource("upgrade_chispa"), SubResource("upgrade_contactos"), SubResource("upgrade_ahorros")])
 missions = Array[ExtResource("10")]([SubResource("mission_civil"), SubResource("mission_civil2"), SubResource("mission_esquiva"), SubResource("mission_muro"), SubResource("mission_limpia"), SubResource("mission_rango"), SubResource("mission_control"), SubResource("mission_barril"), SubResource("mission_elite"), SubResource("mission_duelo"), SubResource("mission_bajas"), SubResource("mission_titan"), SubResource("mission_escudo")])
 costumes = Array[ExtResource("11")]([SubResource("costume_cenit"), SubResource("costume_brasa"), SubResource("costume_neon"), SubResource("costume_nieve"), SubResource("costume_oro")])
+vows = Array[ExtResource("12")]([SubResource("vow_dureza"), SubResource("vow_golpes"), SubResource("vow_prisa"), SubResource("vow_horda"), SubResource("vow_curas"), SubResource("vow_reloj"), SubResource("vow_precios"), SubResource("vow_titan")])
+charms = Array[ExtResource("13")]([SubResource("charm_centella"), SubResource("charm_fogon"), SubResource("charm_nevada"), SubResource("charm_contrapeso"), SubResource("charm_vale"), SubResource("charm_farolillo"), SubResource("charm_silbato"), SubResource("charm_cristal")])

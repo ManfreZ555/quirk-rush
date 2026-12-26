@@ -14,7 +14,7 @@ class Summary:
 	var quit: bool
 	var hero: String
 	var rival: String
-	var threat: int
+	var oath: int                    ## Puntos del juramento.
 	var rescued: int
 	var duel: int
 	var room: int
@@ -25,7 +25,9 @@ class Summary:
 	var place_before: int
 	var place_after: int
 	var new_license: String = ""
-	var unlocked_threat: int = 0
+	var opened_oath: bool = false    ## Primera victoria: se desbloquea el juramento.
+	var record_cores: int = 0        ## Premio por superar tu récord de juramento.
+	var support: int = 0             ## Resistencia del Modo Apoyo, en %, si creció.
 	var missions: Array[Result] = []
 
 const SLOTS: int = 3
@@ -60,14 +62,14 @@ static func finish(p: Progress, run: Run, quit: bool) -> Summary:
 	out.quit = quit
 	out.hero = catalog.hero(run.hero_id).title
 	out.rival = catalog.hero(run.rival_id).title
-	out.threat = run.threat
+	out.oath = Oath.points(run.oath)
 	out.rescued = stats.rescued
 	out.duel = stats.duel
 	out.room = run.room
 	out.kills = run.kills
 	out.time = run.time
-	out.cores = roundi(run.cores_won * (1.0 + run.threat * 0.2))
-	out.fans = roundi((run.room * 2 + stats.rescued * 4 + stats.top_rank * 2 + stats.duel * 15 + (40 if out.won else 0)) * (1.0 + run.threat * 0.15))
+	out.cores = roundi(run.cores_won * (1.0 + out.oath * Oath.CORES_PER_POINT))
+	out.fans = roundi((run.room * 2 + stats.rescued * 4 + stats.top_rank * 2 + stats.duel * 15 + (40 if out.won else 0)) * (1.0 + out.oath * Oath.FANS_PER_POINT))
 	out.place_before = GameData.position_of(p.fans)
 	var license: int = GameData.license_level(p.fans)
 	p.fans += out.fans
@@ -83,10 +85,17 @@ static func finish(p: Progress, run: Run, quit: bool) -> Summary:
 	p.prisma_unlocked = p.prisma_unlocked or stats.duel > 0
 	p.run = {}
 	if out.won:
+		out.opened_oath = p.wins == 0
 		p.wins += 1
-		if run.threat == p.max_threat and p.max_threat < GameData.MAX_THREAT:
-			p.max_threat += 1
-			out.unlocked_threat = p.max_threat
+		if out.oath > p.oath_record:
+			out.record_cores = (out.oath - p.oath_record) * Oath.RECORD_CORES
+			p.oath_record = out.oath
+			p.cores += out.record_cores
+	elif not quit and p.options.support:
+		var before: float = p.support_power()
+		p.support_falls += 1
+		if p.support_power() > before:
+			out.support = roundi(p.support_power() * 100.0)
 	return out
 
 
@@ -130,11 +139,23 @@ static func is_style_open(p: Progress, style: StringName) -> bool:
 	return style != &"prisma" or p.prisma_unlocked
 
 
+## El Juramento de Héroe se abre al vencer al Titán por primera vez.
+static func is_oath_open(p: Progress) -> bool:
+	return p.wins > 0
+
+
+## Los amuletos de los mentores llegan al conocerlos; los demás, con la licencia o el Festival.
+static func is_charm_open(p: Progress, c: CharmData) -> bool:
+	if c.mentor and not p.met.has(String(c.mentor)):
+		return false
+	return p.fans >= c.fans and (p.prisma_unlocked or not c.needs_duel)
+
+
 ## Titular y entradilla del periódico. Devuelve [titular, texto].
 static func headline(s: Summary) -> PackedStringArray:
 	if s.won:
-		if s.threat >= 3:
-			return ["%s tumba al Titán más feroz" % s.hero, "Los expertos creían que era imposible en el nivel de amenaza %d." % s.threat]
+		if s.oath >= 8:
+			return ["%s cumple su juramento" % s.hero, "Los expertos creían que era imposible vencer al Titán con %d puntos de peligro." % s.oath]
 		return ["¡%s derriba al Titán!" % s.hero, "La ciudad respira. %s asegura que «solo le echó una mano»." % s.rival]
 	if s.quit:
 		return ["%s se retira a descansar" % s.hero, "La Academia Cénit confirma que está bien y que volverá pronto."]

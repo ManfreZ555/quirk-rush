@@ -209,7 +209,7 @@ static func _rival(run: Run, e: Foe) -> void:
 	var d: float = Geo.dist(e.pos, h.pos)
 	var dir: float = Geo.angle(e.pos, h.pos)
 	var t: float = 0.44 if e.raged else 0.56
-	if e.hp < e.max_hp * 0.5 and not e.raged:
+	if e.hp < e.max_hp * run.rage_at and not e.raged:
 		e.raged = true
 		e.pattern = 0
 		e.max_armor = roundi(e.max_hp * 0.14)
@@ -328,7 +328,7 @@ static func _help_attack(run: Run, g: Mate, titan: Foe) -> void:
 
 static func _boss(run: Run, e: Foe) -> void:
 	var h: Hero = run.hero
-	var rage: bool = e.hp < e.max_hp * 0.5
+	var rage: bool = e.raged or e.hp < e.max_hp * run.rage_at
 	var dir: float = Geo.angle(e.pos, h.pos)
 	var t: float = 0.6 if rage else 0.78
 	if rage and not e.raged:   # segunda fase: grito, onda y refuerzos

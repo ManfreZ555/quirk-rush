@@ -5,7 +5,6 @@ extends RefCounted
 static var catalog: Catalog = load("res://resources/catalog.tres")
 
 const CALL_TIME: float = 30.0       ## Segundos de combate entre llamada y llamada a tu aliado.
-const MAX_THREAT: int = 5
 const GUARD: float = 70.0           ## Aguante del escudo de los escuderos.
 
 const LICENSE_FANS: PackedInt32Array = [0, 90, 240, 480, 850, 1400]

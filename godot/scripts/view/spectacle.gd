@@ -30,7 +30,7 @@ func react(e: Sim.Event) -> void:
 		&"swing", &"lance", &"punch", &"shoot", &"special", &"dash", &"shock", &"ult": _react_hero(e)
 		&"hit": _hit(e, away)
 		&"death": _death(e, away)
-		&"hurt", &"heal", &"coin", &"core", &"ready", &"revive", &"over", &"overoff", &"control", &"strain", &"denied", &"dodge", &"counter", &"rank", &"perfect": _react_status(e)
+		&"hurt", &"heal", &"coin", &"core", &"ready", &"revive", &"over", &"overoff", &"control", &"strain", &"overtime", &"denied", &"dodge", &"counter", &"rank", &"perfect": _react_status(e)
 		&"strike", &"boom", &"zap", &"chain", &"beam", &"slam", &"quake", &"shatter", &"ice", &"frost", &"pull", &"spike", &"spark": _react_impact(e, away)
 		&"assist", &"gale", &"halo", &"splat", &"stasis": _react_ally(e)
 		_: _react_scene(e)
@@ -242,6 +242,10 @@ func _react_status(e: Sim.Event) -> void:
 			dust.burst(14, p, 16, 170, limit)
 			_view(run.hero).squash(9.0)
 			shaken.emit(4.0, 0.0)
+		&"overtime":
+			captions.say("¡TIEMPO!  −%d" % e.n, p + Vector2(0, -44), Color("ff5b74"), 17, Vector2(0, -60))
+			dust.burst(5, p, 16, 110, Palette.ramp(&"red").slice(0, 4))
+			shaken.emit(1.6, 0.0)
 		&"denied": captions.say(_denied_text(e.src), p + Vector2(0, -44), Color("8fb4ff"), 14, Vector2(0, -74))
 		&"dodge":
 			captions.shout("¡ESQUIVA PERFECTA!", p + Vector2(0, -58), Color("1489d6"), 19, true)

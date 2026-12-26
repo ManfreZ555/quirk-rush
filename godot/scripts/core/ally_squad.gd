@@ -11,7 +11,7 @@ static func call_ally(run: Run) -> void:
 	var side: int = -1 if h.pos.x > 320.0 else 1
 	var g := Mate.new(&"ally", run.ally, Geo.clamp_arena(Vector2(h.pos.x + side * 46.0, h.pos.y + 3.0)), -side)
 	run.helper = g
-	run.call_wait = GameData.CALL_TIME
+	run.call_wait = run.call_time
 	run.stats.calls += 1
 	run.add_flair(&"ally", 9.0)
 	run.event(&"assist", g.pos, 60.0).who = g

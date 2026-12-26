@@ -93,10 +93,10 @@ static func _build_packs(run: Run) -> Array[Array]:
 	var cap: Dictionary[StringName, int] = {&"drone": 5, &"gunner": 3, &"bomb": 3, &"laser": 2, &"brute": 2 if room > 6 else 1, &"sombra": 2, &"escudo": 2 if room > 7 else 1}
 	var packs: Array[Array] = []
 	for n: int in (2 if room < 3 else 3 if room < 7 else 4):
-		var left: float = (3.0 + room * 0.6) * (1.1 if run.hard else 1.0)
+		var left: float = (3.0 + room * 0.6) * (1.1 if run.hard else 1.0) * (1.0 + run.vow(&"horda") / 100.0)
 		var pack: Array[Sim.Spec] = []
 		var count: Dictionary[StringName, int] = {}
-		while pack.size() < 7:
+		while pack.size() < (SPAWNS.size() if run.oath.has(&"horda") else 7):
 			var fits: Array[StringName] = []
 			for kind: StringName in pool:
 				if GameData.catalog.foe(kind).cost <= left + 0.25 and count.get(kind, 0) < cap[kind]:
@@ -219,12 +219,14 @@ static func boon_offer(run: Run, mentor: StringName, bonus: float) -> Sim.Offer:
 		else:
 			free.append(b)
 	free.append_array(taken)
+	var called: bool = mentor == run.charm_mentor() and not run.charm_used   # el amuleto asegura rareza la primera vez
+	run.charm_used = run.charm_used or called
 	var offer := Sim.Offer.new(&"boon")
 	offer.mentor = mentor
 	for b: BoonData in dice.shuffled(free.slice(0, 3)):
 		var c := Sim.Choice.new()
 		c.boon = b
-		c.tier = roll_tier(run, bonus)
+		c.tier = maxi(roll_tier(run, bonus), 1 if called else 0)
 		offer.choices.append(c)
 	var duo: BoonData = _duo_for(run, mentor)
 	if duo and dice.below(0.55):
@@ -295,7 +297,7 @@ static func shop_offer(run: Run) -> Sim.Offer:
 		c.id = goods["id"]
 		c.title = goods["title"]
 		c.icon = goods["icon"]
-		c.cost = goods["cost"]
+		c.cost = roundi(int(goods["cost"]) * (1.0 + run.vow(&"precios") / 100.0))
 		c.text = goods["text"]
 		offer.choices.append(c)
 	return offer

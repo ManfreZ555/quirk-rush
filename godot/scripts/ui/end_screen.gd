@@ -50,8 +50,12 @@ func _news_of(s: Career.Summary) -> String:
 	var lines: PackedStringArray = ["Subes del puesto %d al %d del ranking." % [s.place_before, s.place_after] if s.place_before != s.place_after else "Sigues en el puesto %d del ranking." % s.place_after]
 	if not s.new_license.is_empty():
 		lines.append("Nueva licencia: %s. Tienes un traje nuevo en la base." % s.new_license)
-	if s.unlocked_threat > 0:
-		lines.append("Desbloqueaste el nivel de amenaza %d." % s.unlocked_threat)
+	if s.opened_oath:
+		lines.append("Desbloqueaste el Juramento de Héroe: elígelo en la base.")
+	if s.record_cores > 0:
+		lines.append("Récord de juramento: %d de peligro, +%d núcleos." % [s.oath, s.record_cores])
+	if s.support > 0:
+		lines.append("El Modo Apoyo sube al %d %%." % s.support)
 	return " ".join(lines)
 
 

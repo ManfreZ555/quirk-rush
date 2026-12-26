@@ -117,7 +117,8 @@ func sync(run: Run, device: PlayerInput.Device, dt: float) -> void:
 	_lives.visible = run.hero.lives > 0
 	_lives_icon.visible = _lives.visible
 	_wave.text = "SALA %02d / %d" % [run.room, GameData.ROUTE.size()]
-	_wave_extra.text = " · " + _room_detail(run)
+	_wave_extra.text = " · " + _room_detail(run) + _clock_text(run)
+	_wave_extra.modulate = Color("ff5b74") if run.stage == &"fight" and run.time_left < 10.0 else Color.WHITE
 	var ratio: float = run.boss_ratio() if run.stage == &"fight" or run.stage == &"enter" else -1.0
 	_boss.visible = ratio >= 0.0
 	if _boss.visible:
@@ -153,6 +154,13 @@ func _room_detail(run: Run) -> String:
 		if free < run.civils.size():
 			return "CIVILES %d/%d · %d s" % [free, run.civils.size(), maxi(0, ceili(run.rescue_time))]
 	return "%d/%d" % [run.total - run.remaining, run.total]
+
+
+## Lo que queda del Contrarreloj, si lo has jurado.
+func _clock_text(run: Run) -> String:
+	if run.stage != &"fight" or run.time_left == INF:
+		return ""
+	return " · límite %d s" % maxi(0, ceili(run.time_left)) if run.time_left > 0.0 else " · ¡TIEMPO!"
 
 
 func _show_flair(run: Run) -> void:
@@ -193,7 +201,7 @@ func _show_skills(run: Run, device: PlayerInput.Device) -> void:
 				if h.max_dashes > 1:
 					key += " ×%d" % h.dashes
 			&"ally":
-				left = run.call_wait / GameData.CALL_TIME
+				left = run.call_wait / run.call_time
 				on = run.helper != null
 				text = str(ceili(run.call_wait)) if left > 0.0 else ""
 			&"special":
@@ -206,7 +214,7 @@ func _show_skills(run: Run, device: PlayerInput.Device) -> void:
 
 
 func _show_tray(run: Run) -> void:
-	var key: String = str(run.boons) + str(run.perks.keys())
+	var key: String = str(run.boons) + str(run.perks.keys()) + str(run.charm_used)
 	if key == _tray_key:
 		return
 	_tray_key = key
@@ -214,6 +222,9 @@ func _show_tray(run: Run) -> void:
 		old.queue_free()
 	for slot: SkillSlot in _slots.values():
 		slot.blessing = Color(0, 0, 0, 0)
+	if run.charm:
+		var c: CharmData = GameData.catalog.charm(run.charm)
+		_add_token(c.icon, Color(c.color, 0.45) if run.charm_used else c.color, Color(0, 0, 0, 0), c.title)
 	for id: StringName in run.boons:
 		var b: BoonData = GameData.catalog.boon(id)
 		var tone: Color = GameData.catalog.boon_color(b)

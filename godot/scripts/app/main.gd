@@ -129,7 +129,7 @@ func _feel(events: Array[Sim.Event]) -> void:
 	for e: Sim.Event in events:
 		if RUMBLE.has(e.kind):
 			_hands.rumble(RUMBLE[e.kind].x, RUMBLE[e.kind].y)
-		if e.kind == &"hurt" or e.kind == &"strain":
+		if e.kind == &"hurt" or e.kind == &"strain" or e.kind == &"overtime":
 			_hud.jolt()
 
 
@@ -169,9 +169,10 @@ func _start(saved: Dictionary = {}) -> void:
 			Log.warn("La partida guardada no se pudo recuperar.")
 	if not resumed:
 		var p: Progress = Save.data
-		_run = Run.create(p.style, p.levels, p.threat, p.met, p.ally)
+		_run = Run.create(p.style, p.levels, p.oath, p.met, p.ally, null, p.charm)
 		p.run = {}
 		Save.store()
+	_apply_support()
 	_waiting = true
 	_hold = 0.0
 	_saved_room = _run.room
@@ -304,7 +305,9 @@ func _go_back() -> void:
 		View.PLAYING: _ask_pause()
 		View.PAUSE: _go(View.PLAYING)
 		View.HELP, View.OPTIONS: _go(_came_from)
-		View.BASE: _go(View.HOME)
+		View.BASE:
+			if not _base.step_back():
+				_go(View.HOME)
 		View.OFFER:
 			if _run.offer.kind == &"shop":
 				_on_chosen(&"leave")
@@ -338,11 +341,18 @@ func _apply_options() -> void:
 	var o: Progress.Options = Save.data.options
 	_arena.shake_scale = o.shake
 	_arena.allow_flashes = o.flashes
+	_apply_support()
 	_sound_button.icon = Palette.icon(&"mute" if o.muted else &"sound")
 	var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if o.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 	var now: DisplayServer.WindowMode = DisplayServer.window_get_mode()
 	if (now == DisplayServer.WINDOW_MODE_FULLSCREEN) != o.fullscreen and not OS.has_feature("mobile"):
 		DisplayServer.window_set_mode(mode)
+
+
+## Se puede activar o quitar a mitad de una patrulla.
+func _apply_support() -> void:
+	if _run:
+		_run.support = Save.data.support_power() if Save.data.options.support else 0.0
 
 
 func _toggle_sound() -> void:
