@@ -56,7 +56,8 @@ func _ready() -> void:
 
 
 func open(run: Run) -> void:
-	_slots[&"fire"].icon = GameData.catalog.style(run.style).icon
+	var technique: TechniqueData = GameData.catalog.technique(run.arsenal.technique)
+	_slots[&"fire"].icon = technique.icon if technique else GameData.catalog.style(run.style).icon
 	var ally: AllyData = GameData.catalog.ally(run.ally)
 	_slots[&"ally"].icon = ally.icon
 	_slots[&"ally"].tone = ally.color
@@ -196,7 +197,7 @@ func _show_skills(run: Run, device: PlayerInput.Device) -> void:
 				on = h.over
 				text = "%.1f" % h.strain if h.strain > 0.0 else "%d%%" % int(h.limit) if h.limit < 35.0 and not h.over else ""
 			&"dash":
-				left = 0.0 if h.dashes > 0 else h.cd_dash / h.max_dash
+				left = 0.0 if h.dashes > 0 else h.cd_dash / run.dash_time
 				text = "%.1f" % h.cd_dash if left > 0.0 else ""
 				if h.max_dashes > 1:
 					key += " ×%d" % h.dashes
@@ -214,7 +215,7 @@ func _show_skills(run: Run, device: PlayerInput.Device) -> void:
 
 
 func _show_tray(run: Run) -> void:
-	var key: String = str(run.boons) + str(run.perks.keys()) + str(run.charm_used)
+	var key: String = str(run.boons) + str(run.perks.keys()) + str(run.charm_used) + str(run.deals.map(func(d: Sim.Deal) -> int: return d.left))
 	if key == _tray_key:
 		return
 	_tray_key = key
@@ -225,6 +226,9 @@ func _show_tray(run: Run) -> void:
 	if run.charm:
 		var c: CharmData = GameData.catalog.charm(run.charm)
 		_add_token(c.icon, Color(c.color, 0.45) if run.charm_used else c.color, Color(0, 0, 0, 0), c.title)
+	for d: Sim.Deal in run.deals:   # en curso enseña lo que pagas y las salas que quedan
+		var half: ClauseData = d.price if d.left > 0 else d.gift
+		_add_token(half.icon, Color("ff8795") if d.left > 0 else GameData.catalog.dealer.color, Color(0, 0, 0, 0), half.title, d.left)
 	for id: StringName in run.boons:
 		var b: BoonData = GameData.catalog.boon(id)
 		var tone: Color = GameData.catalog.boon_color(b)
@@ -237,7 +241,7 @@ func _show_tray(run: Run) -> void:
 		_add_token(m.icon if m.icon else m.id, Color("c4cdf0"), Color(0, 0, 0, 0), m.title)
 
 
-func _add_token(icon: StringName, tone: Color, rarity: Color, title: String) -> void:
+func _add_token(icon: StringName, tone: Color, rarity: Color, title: String, count: int = 0) -> void:
 	var token := Control.new()
 	token.custom_minimum_size = Vector2(34, 34)
 	token.tooltip_text = title
@@ -246,6 +250,9 @@ func _add_token(icon: StringName, tone: Color, rarity: Color, title: String) -> 
 		token.draw_rect(Rect2(2, 2, 30, 30), Color("0d0b27"))
 		token.draw_texture_rect_region(Palette.icons, Rect2(6, 6, 22, 22), Palette.icon_region(icon), tone)
 		if rarity.a > 0.0:
-			token.draw_rect(Rect2(25, 25, 9, 9), rarity))
+			token.draw_rect(Rect2(25, 25, 9, 9), rarity)
+		if count > 0:
+			token.draw_rect(Rect2(19, 17, 15, 17), tone)
+			token.draw_string(Palette.title_font, Vector2(19, 31), str(count), HORIZONTAL_ALIGNMENT_CENTER, 15, 18, Color("0d0b27")))
 	token.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_tray.add_child(token)

@@ -145,5 +145,7 @@ func _door(d: Sim.Door, near: bool) -> void:
 	Pix.label(self, GameData.reward_name(d.reward).to_upper(), Vector2(x, 94), Color.WHITE if near else color, 12)
 	if d.hard:
 		Pix.label(self, "ÉLITE · MEJOR BOTÍN", Vector2(x, 104), Color("ff8795"), 10)
+	elif d.reward.type == &"deal":
+		Pix.label(self, "PAGAS Y GANAS", Vector2(x, 104), Color("e4ffb0"), 10)
 	elif d.rescue:
 		Pix.label(self, "RESCATE", Vector2(x, 104), Color("7dffb0"), 10)

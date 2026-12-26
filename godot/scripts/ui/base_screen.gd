@@ -1,6 +1,6 @@
 class_name BaseScreen
 extends Screen
-## La base: carné de héroe, estilo, amuleto, juramento, mejoras, misiones, trajes y aliados.
+## La base: carné de héroe, estilo, técnica, amuleto, juramento, mejoras, misiones, trajes y aliados.
 
 const ROW: PackedScene = preload("res://scenes/ui/row_button.tscn")
 const MISSION: PackedScene = preload("res://scenes/ui/mission_row.tscn")
@@ -9,8 +9,8 @@ const MATE: PackedScene = preload("res://scenes/ui/mate_card.tscn")
 const LOCKED := Color("77759a")
 const QUIET := Color("8d8bb5")
 const DANGER := Color("ff8795")
-const PAGE_TABS: Dictionary[StringName, StringName] = {&"amuletos": &"combate", &"juramento": &"combate"}   ## Páginas que se abren desde otra pestaña.
-const BACK_FOCUS: Dictionary[StringName, StringName] = {&"amuletos": &"CharmRow", &"juramento": &"OathRow"}
+const PAGE_TABS: Dictionary[StringName, StringName] = {&"tecnicas": &"combate", &"amuletos": &"combate", &"juramento": &"combate"}   ## Páginas que se abren desde otra pestaña.
+const BACK_FOCUS: Dictionary[StringName, StringName] = {&"tecnicas": &"TechniqueRow", &"amuletos": &"CharmRow", &"juramento": &"OathRow"}
 
 var ally_key: String = "F"
 
@@ -59,8 +59,11 @@ func _turn_page(id: StringName) -> void:
 		next = _page.get_node_or_null(NodePath(BACK_FOCUS[from])) as Control
 	else:
 		for group: Node in _page.get_children():
-			if group is GridContainer:
+			if group is GridContainer or (group is VBoxContainer and group.get_child_count() > 1):
 				next = group.get_child(0) as Control
+				for row: Node in group.get_children():   # mejor la que ya llevas, si hay alguna
+					if row is BaseButton and (row as BaseButton).button_pressed:
+						next = row as Control
 	if next:
 		next.grab_focus()
 
@@ -103,6 +106,7 @@ func _rebuild() -> void:
 		old.queue_free()
 	match _tab:
 		&"combate": _fill_styles()
+		&"tecnicas": _fill_techniques()
 		&"amuletos": _fill_charms()
 		&"juramento": _fill_oath()
 		&"mejoras": _fill_upgrades()
@@ -157,8 +161,22 @@ func _fill_styles() -> void:
 		row.setup(s.icon if open_style else &"lock", Color("ffd34c") if chosen_style else QUIET, s.title, s.text if open_style else s.lock_text)
 		row.set_locked(not open_style)
 		row.pressed.connect(func() -> void: _choose(open_style, func() -> void: _progress.style = s.id, &""))
+	_add_technique_row()
 	_add_charm_row()
 	_add_oath_row()
+
+
+func _add_technique_row() -> void:
+	var row: RowButton = _add_row()
+	row.name = &"TechniqueRow"
+	row.custom_minimum_size.y = 72
+	var t: TechniqueData = GameData.catalog.technique(_progress.technique_for(_progress.style))
+	if t:
+		row.setup(t.icon, Palette.MINT, "Técnica: %s" % t.title, "Rango %d de %d." % [_progress.technique_rank(t.id), t.max_rank()])
+	else:
+		row.setup(GameData.catalog.style(_progress.style).icon, QUIET, "Técnica clásica", "Hay otras tres maneras de pelear con este estilo.")
+	row.set_value("Cambiar")
+	row.pressed.connect(func() -> void: _turn_page.call_deferred(&"tecnicas"))
 
 
 func _add_charm_row() -> void:
@@ -192,6 +210,53 @@ func _add_oath_row() -> void:
 
 func _oath_prize(points: int) -> String:
 	return "%d de peligro: núcleos +%d %%, seguidores +%d %%." % [points, roundi(points * Oath.CORES_PER_POINT * 100.0), roundi(points * Oath.FANS_PER_POINT * 100.0)]
+
+
+func _fill_techniques() -> void:
+	var style: StyleData = GameData.catalog.style(_progress.style)
+	var worn: TechniqueData = GameData.catalog.technique(_progress.technique_for(style.id))
+	_add_text("Cada técnica cambia cómo se pelea. Se mejoran con núcleos.")
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override(&"separation", 7)
+	_page.add_child(list)
+	var classic: RowButton = _add_row(list)
+	classic.custom_minimum_size.y = 58
+	classic.toggle_mode = true
+	classic.set_pressed_no_signal(worn == null)
+	classic.setup(style.icon, QUIET if worn else Color("ffd34c"), "Clásica", "%s, sin cambios." % style.title)
+	classic.pressed.connect(func() -> void: _choose(true, func() -> void: _progress.technique_of.erase(String(style.id)), &"good"))
+	for t: TechniqueData in GameData.catalog.techniques_of(style.id):
+		_add_technique(list, t, t == worn)
+	if worn and Career.technique_price(_progress, worn) >= 0:
+		_add_training(worn)
+	_add_back()
+
+
+func _add_technique(to: Node, t: TechniqueData, worn: bool) -> void:
+	var rank: int = _progress.technique_rank(t.id)
+	var row: RowButton = _add_row(to)
+	row.custom_minimum_size.y = 80
+	row.toggle_mode = true
+	row.set_pressed_no_signal(worn)
+	row.setup(t.icon, Color("ffd34c") if worn else Palette.MINT if rank else QUIET, t.title, t.describe(rank))
+	row.set_pips(rank, t.max_rank())
+	if rank == 0:
+		row.set_value(str(t.costs[0]), true)
+		row.set_locked(_progress.cores < t.costs[0])
+		row.pressed.connect(func() -> void: _choose(Career.train(_progress, t), func() -> void: pass, &"good"))
+	else:
+		row.pressed.connect(func() -> void: _choose(true, func() -> void: _progress.technique_of[String(t.style)] = String(t.id), &"good"))
+
+
+func _add_training(t: TechniqueData) -> void:
+	var rank: int = _progress.technique_rank(t.id)
+	var price: int = Career.technique_price(_progress, t)
+	var row: RowButton = _add_row()
+	row.custom_minimum_size.y = 58
+	row.setup(&"up", Palette.MINT, "Mejorar %s" % t.title, "Pasa del %d al %d." % [t.value(rank), t.value(rank + 1)])
+	row.set_value(str(price), true)
+	row.set_locked(_progress.cores < price)
+	row.pressed.connect(func() -> void: _choose(Career.train(_progress, t), func() -> void: pass, &"good"))
 
 
 func _fill_charms() -> void:

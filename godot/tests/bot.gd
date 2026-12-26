@@ -2,8 +2,9 @@ class_name Bot
 extends RefCounted
 ## Juega solo, sin gráficos. Sirve para medir la dificultad y encontrar atascos.
 
-const WANT: Dictionary[StringName, float] = {&"punos": 40.0, &"canon": 170.0, &"prisma": 66.0}
-const REACH: Dictionary[StringName, float] = {&"punos": 70.0, &"canon": 400.0, &"prisma": 104.0}
+## Distancia a la que quiere estar y a la que ataca, por estilo y por técnica.
+const WANT: Dictionary[StringName, float] = {&"punos": 40.0, &"canon": 170.0, &"prisma": 66.0, &"dispersion": 70.0, &"largo": 220.0, &"jabalina": 120.0}
+const REACH: Dictionary[StringName, float] = {&"punos": 70.0, &"canon": 400.0, &"prisma": 104.0, &"dispersion": 125.0, &"jabalina": 180.0}
 
 var skill: float
 var _think: int = 0
@@ -64,13 +65,14 @@ func _fight(run: Run) -> void:
 			lost = c
 	if foe:
 		var d: float = Geo.dist(h.pos, foe.pos)
-		var want: float = WANT[run.style]
-		_input.fire = d < REACH[run.style]
+		var technique: StringName = run.arsenal.technique
+		var want: float = WANT.get(technique, WANT[run.style])
+		_input.fire = d < REACH.get(technique, REACH[run.style])
 		if d > want:
 			_go(run, foe.pos)
 		elif d < want * 0.6 and run.style == &"canon":
 			_go(run, Geo.point(h.pos, Geo.angle(foe.pos, h.pos), 60.0))
-		_input.special = d < 250.0
+		_input.special = d < (130.0 if technique == &"embestida" else 250.0)
 		_input.shock = d < 85.0 and run.enemies.size() > 1
 		_input.ult = run.enemies.size() > 2 or foe.boss
 		if not h.over and h.limit > 70.0 and d < 160.0 and randf() < 0.3:

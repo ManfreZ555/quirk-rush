@@ -8,12 +8,12 @@ const EVENT_SOUND: Dictionary[StringName, StringName] = {
 	&"boom": &"boom", &"slam": &"slam", &"quake": &"slam", &"beam": &"beam", &"break": &"break", &"door": &"door", &"pickup": &"good", &"revive": &"good",
 	&"over": &"over", &"overoff": &"off", &"control": &"good", &"strain": &"strain", &"dodge": &"ting", &"counter": &"counter", &"block": &"block",
 	&"guardbreak": &"break", &"guardup": &"block", &"blink": &"smoke", &"rescue": &"good", &"rank": &"rank", &"lance": &"ice", &"spike": &"ice",
-	&"yield": &"crowd", &"ko": &"crowd", &"denied": &"no", &"assist": &"door", &"bubble": &"blip", &"gale": &"smoke", &"halo": &"good", &"splat": &"slam", &"stasis": &"off", &"overtime": &"hurt",
+	&"yield": &"crowd", &"ko": &"crowd", &"denied": &"no", &"assist": &"door", &"bubble": &"blip", &"gale": &"smoke", &"halo": &"good", &"splat": &"slam", &"stasis": &"off", &"overtime": &"hurt", &"steam": &"smoke", &"toll": &"off", &"settled": &"good",
 }
 const HEAVY_HIT: int = 30       ## Daño a partir del cual un golpe suena con más cuerpo.
 const HURT_GAIN: float = -7.0
 const EVENT_HIT: Dictionary[StringName, StringName] = {
-	&"punch": &"hit_punch", &"dash": &"hit_dash", &"special": &"hit_dash", &"ult": &"hit_power",
+	&"punch": &"hit_punch", &"dash": &"hit_dash", &"charge": &"hit_dash", &"special": &"hit_dash", &"ult": &"hit_power",
 	&"shock": &"hit_power", &"rage": &"hit_power", &"yield": &"hit_impact", &"ko": &"hit_impact", &"control": &"hit_power", &"counter": &"hit_impact",
 }
 const SAMPLES: Dictionary[StringName, AudioStream] = {

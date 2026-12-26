@@ -3,8 +3,8 @@ extends RefCounted
 ## Dónde está cada pieza dentro de las hojas de sprites. Lo genera tools/export-godot.mjs.
 
 const SUITS: Array[StringName] = [&"cenit", &"brasa", &"neon", &"nieve", &"oro", &"prisma", &"sombra", &"escudo", &"tinta", &"farol", &"cometa", &"tictac"]
-const ICONS: Array[StringName] = [&"play", &"pause", &"pad", &"sound", &"mute", &"full", &"shrink", &"heart", &"charge", &"power", &"boots", &"split", &"pierce", &"storm", &"back", &"cross", &"speed", &"burst", &"gem", &"cup", &"limit", &"civil", &"kite", &"lantern", &"brush", &"clock", &"lock", &"tune", &"star", &"bolt", &"flame", &"snow", &"weight", &"fist", &"gear", &"up", &"coin", &"core", &"shop", &"skull", &"revive", &"base", &"reach", &"med", &"maxhp", &"module"]
-const FACES: Array[StringName] = [&"centella", &"fogon", &"nevada", &"contrapeso", &"prisma", &"chatarra"]
+const ICONS: Array[StringName] = [&"play", &"pause", &"pad", &"sound", &"mute", &"full", &"shrink", &"heart", &"charge", &"power", &"boots", &"split", &"pierce", &"storm", &"back", &"cross", &"speed", &"burst", &"gem", &"cup", &"limit", &"civil", &"kite", &"lantern", &"brush", &"clock", &"lock", &"tune", &"star", &"bolt", &"flame", &"snow", &"weight", &"fist", &"gear", &"up", &"coin", &"core", &"shop", &"skull", &"revive", &"base", &"reach", &"med", &"maxhp", &"module", &"swap"]
+const FACES: Array[StringName] = [&"centella", &"fogon", &"nevada", &"contrapeso", &"prisma", &"chatarra", &"trueque"]
 const BLASTS: Array[StringName] = [&"fogon", &"nevada", &"contrapeso", &"gold", &"red"]
 const FOES: Array[StringName] = [&"drone", &"gunner", &"bomb", &"laser", &"brute", &"boss"]
 

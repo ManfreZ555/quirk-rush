@@ -54,6 +54,13 @@ class Shot:
 	var hits: int = 1
 	var pierce: bool = false
 	var touched: Dictionary[Foe, bool] = {}
+	var from: Vector2
+	var life: float = INF
+	var bounces: int = 0          ## Rebotes que le quedan.
+	var bounce_power: float = 0.0
+	var far_power: float = 0.0    ## Daño extra a distancia máxima.
+	var blast: float = 0.0        ## Daño en área al acertar.
+	var homing: bool = false
 
 
 ## Zona marcada en el suelo antes de un golpe.
@@ -136,10 +143,25 @@ class Pickup:
 	var kiosk: bool = false
 
 
-## Una carta de una oferta. Según el tipo usa `boon`, `module` o los datos de la tienda.
+## Trato con Trueque: pagas `price` durante `left` salas de combate y después ganas `gift`.
+class Deal:
+	var price: ClauseData
+	var gift: ClauseData
+	var tier: int = 0
+	var left: int = 0
+
+	func _init(p_price: ClauseData, p_gift: ClauseData, p_tier: int, p_left: int) -> void:
+		price = p_price
+		gift = p_gift
+		tier = p_tier
+		left = p_left
+
+
+## Una carta de una oferta. Según el tipo usa `boon`, `module`, `deal` o los datos de la tienda.
 class Choice:
 	var boon: BoonData = null
 	var module: ModuleData = null
+	var deal: Deal = null
 	var tier: int = 0
 	var from_tier: int = -1
 	var id: StringName

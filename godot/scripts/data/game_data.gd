@@ -18,9 +18,9 @@ const FLAIR_COLORS: Array[Color] = [Color("b3b0d9"), Color("8fdcff"), Color("7df
 const ROUTE: Array[StringName] = [&"fight", &"fight", &"fight", &"elite", &"shop", &"fight", &"duel", &"fight", &"fight", &"shop", &"boss"]
 const ZONE_NAMES: PackedStringArray = ["Academia Cénit", "Distrito Neón", "Cima del Titán", "Festival de Héroes"]
 
-const REWARD_NAMES: Dictionary[StringName, String] = {&"module": "Taller", &"heart": "Vitalidad", &"training": "Entreno", &"credits": "Créditos", &"cores": "Núcleos", &"shop": "Tienda", &"boss": "Titán", &"duel": "Festival"}
-const REWARD_ICONS: Dictionary[StringName, StringName] = {&"module": &"gear", &"heart": &"heart", &"training": &"up", &"credits": &"coin", &"cores": &"core", &"shop": &"shop", &"boss": &"skull", &"duel": &"cup"}
-const REWARD_COLORS: Dictionary[StringName, Color] = {&"module": Color("ff9f6b"), &"heart": Color("ff5f80"), &"training": Color("7dffb0"), &"credits": Color("ffd34c"), &"cores": Color("a99bff"), &"shop": Color("6fe3ff"), &"boss": Color("ff3c60"), &"duel": Color("ffd034")}
+const REWARD_NAMES: Dictionary[StringName, String] = {&"module": "Taller", &"heart": "Vitalidad", &"training": "Entreno", &"credits": "Créditos", &"cores": "Núcleos", &"shop": "Tienda", &"boss": "Titán", &"duel": "Festival", &"deal": "Trueque"}
+const REWARD_ICONS: Dictionary[StringName, StringName] = {&"module": &"gear", &"heart": &"heart", &"training": &"up", &"credits": &"coin", &"cores": &"core", &"shop": &"shop", &"boss": &"skull", &"duel": &"cup", &"deal": &"swap"}
+const REWARD_COLORS: Dictionary[StringName, Color] = {&"module": Color("ff9f6b"), &"heart": Color("ff5f80"), &"training": Color("7dffb0"), &"credits": Color("ffd34c"), &"cores": Color("a99bff"), &"shop": Color("6fe3ff"), &"boss": Color("ff3c60"), &"duel": Color("ffd034"), &"deal": Color("c6ff5a")}
 
 
 static func license_of(fans: int) -> String:

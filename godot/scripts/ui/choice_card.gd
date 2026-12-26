@@ -1,8 +1,9 @@
 class_name ChoiceCard
 extends Button
-## Carta de una oferta: don, módulo o artículo de la tienda.
+## Carta de una oferta: don, módulo, trato o artículo de la tienda.
 
 const BASE: CutBox = preload("res://resources/card_box.tres")
+const TOLL := Color("ff8795")
 
 @onready var _key: Label = %Key
 @onready var _tag: Label = %Tag
@@ -22,7 +23,7 @@ func setup(index: int, tag: String, icon_id: StringName, title: String, descript
 	_icon.texture = Palette.icon(icon_id)
 	_icon.modulate = art
 	_title.text = title
-	_text.text = description
+	_text.text = _bind(description)
 	_note.visible = false
 	_price.visible = false
 	add_theme_stylebox_override(&"normal", BASE.tinted(tone))
@@ -33,9 +34,20 @@ func setup(index: int, tag: String, icon_id: StringName, title: String, descript
 		add_theme_stylebox_override(state, hot)
 
 
+## Que un «20 %» no se parta entre dos líneas.
+static func _bind(text_line: String) -> String:
+	return text_line.replace(" %", "\u00a0%")
+
+
 func set_note(text_line: String) -> void:
-	_note.text = text_line
+	_note.text = _bind(text_line)
 	_note.visible = true
+
+
+## Lo que cuesta un trato, en rojo.
+func set_toll(text_line: String) -> void:
+	set_note(text_line)
+	_note.add_theme_color_override(&"font_color", TOLL)
 
 
 func set_price(cost: int, affordable: bool, sold: bool) -> void:

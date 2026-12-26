@@ -36,6 +36,9 @@ func next(run: Run, progress: Progress, input: PlayerInput) -> Notice:
 		&"fight": return _fight(run, progress, input)
 		&"loot": return _loot(run, progress)
 		&"doors":
+			if run.doors.any(func(d: Sim.Door) -> bool: return d.reward.type == &"deal") and not progress.tips_seen.has("deal"):
+				progress.tips_seen.append("deal")
+				return Notice.new("Una puerta de Trueque", "Aceptas una desventaja unas salas y después ganas algo mejor", 4.0, GameData.catalog.dealer.color)
 			if run.room < 3:
 				return Notice.new("Elige una puerta", "El icono es lo que ganarás en la próxima sala", 2.4)
 	return null

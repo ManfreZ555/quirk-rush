@@ -1,6 +1,6 @@
 class_name OfferScreen
 extends Screen
-## Cartas para elegir: dones de un mentor, módulos, entreno o tienda.
+## Cartas para elegir: dones de un mentor, módulos, entreno, tratos o tienda.
 
 signal picked(index: int)
 
@@ -27,7 +27,7 @@ func _ready() -> void:
 func show_offer(run: Run, fresh: bool = true) -> void:
 	var o: Sim.Offer = run.offer
 	var catalog: Catalog = GameData.catalog
-	_speech.visible = o.kind == &"boon" or o.kind == &"shop"
+	_speech.visible = o.kind == &"boon" or o.kind == &"shop" or o.kind == &"deal"
 	_plain.visible = not _speech.visible
 	_shop.visible = o.kind == &"shop"
 	_wallet.text = "Tienes %d créditos" % run.credits
@@ -43,7 +43,7 @@ func show_offer(run: Run, fresh: bool = true) -> void:
 			_kind.text = "ENTRENO"
 			_caption.text = "MEJORA UN DON"
 		_:
-			var m: MentorData = catalog.mentor(o.mentor)
+			var m: MentorData = catalog.dealer if o.kind == &"deal" else catalog.mentor(o.mentor)
 			_speech.say(m.id, m.title, m.tag, m.color, o.line)
 	_fill(run, o, fresh)
 
@@ -77,6 +77,10 @@ func _describe(card: ChoiceCard, i: int, c: Sim.Choice, run: Run, o: Sim.Offer) 
 			card.set_note("Reemplaza %s" % old.title)
 		elif c.from_tier >= 0:
 			card.set_note("Ahora: %s%s" % [b.value_text(c.from_tier), " s" if b.in_seconds else ""])
+	elif c.deal:
+		var d: Sim.Deal = c.deal
+		card.setup(i, "Trato · %s" % Catalog.RARITY_NAMES[c.tier], d.gift.icon, d.gift.title, d.gift.describe(c.tier), Catalog.RARITY_COLORS[c.tier], GameData.catalog.dealer.color)
+		card.set_toll("Antes, durante %d combates: %s" % [d.left, d.price.clause(c.tier)])
 	elif c.module:
 		card.setup(i, "Módulo", c.module.icon if c.module.icon else c.module.id, c.module.title, c.module.describe(run.style), MODULE_COLOR, MODULE_COLOR)
 	else:

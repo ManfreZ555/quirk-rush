@@ -61,6 +61,7 @@ static func _timers(run: Run, e: Foe, dt: float) -> void:
 	e.hurt_time = maxf(0.0, e.hurt_time - dt)
 	e.dashing = 0.1 if e.rush > 0.0 or e.slip > 0.0 else 0.0
 	e.open = maxf(0.0, e.open - dt)
+	e.steam = maxf(0.0, e.steam - dt)
 	if e.kind == &"escudo" and e.guard <= 0.0 and e.open <= 0.0:
 		e.guard = GameData.GUARD
 		run.event(&"guardup", e.pos)

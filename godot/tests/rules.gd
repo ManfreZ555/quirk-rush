@@ -15,8 +15,8 @@ func _initialize() -> void:
 func _run_all() -> void:
 	for test: Callable in [
 		_catalog_is_complete, _same_seed_same_game, _snapshot_resumes, _broken_snapshot_is_refused, _boon_replaces_slot, _shop_charges_once, _doors_open, _dash_is_invulnerable, _limit_burns_out,
-		_early_attack_is_kept, _releasing_attack_stops, _strong_hits_freeze_once, _oath_changes_rules, _overtime_hurts, _charms_work, _support_softens_hits, _old_threat_becomes_oath,
-		_progress_round_trip, _progress_ignores_garbage, _upgrades_cost_cores, _winning_pays, _oath_pays_more, _missions_refill, _save_survives_corruption,
+		_early_attack_is_kept, _releasing_attack_stops, _strong_hits_freeze_once, _oath_changes_rules, _overtime_hurts, _charms_work, _techniques_change_attacks, _technique_modules_add_up, _own_modules_show_up, _duos_react, _deals_cost_then_pay, _deals_survive_saving, _support_softens_hits, _old_threat_becomes_oath,
+		_progress_round_trip, _progress_ignores_garbage, _upgrades_cost_cores, _techniques_cost_cores, _winning_pays, _oath_pays_more, _missions_refill, _save_survives_corruption,
 	]:
 		var before: int = failures
 		test.call()
@@ -60,6 +60,18 @@ func _catalog_is_complete() -> void:
 		_check(v.costs.size() == v.values.size() and v.max_rank() > 0 and not v.describe(1).contains("{"), "condición %s" % v.id)
 	for a: CharmData in c.charms:
 		_check(not a.describe().contains("{") and (a.mentor == &"" or c.mentor(a.mentor) != null), "amuleto %s" % a.id)
+	for t: TechniqueData in c.techniques:
+		_check(t.costs.size() == t.values.size() and c.style(t.style) != null and not t.describe(1).contains("{"), "técnica %s" % t.id)
+	for s: StyleData in c.styles:
+		_check(c.techniques_of(s.id).size() == 3, "tres técnicas de %s" % s.id)
+	for clause: ClauseData in c.prices + c.gifts:
+		_check(clause.values.size() == 3 and clause.value(2) > 0 and not clause.describe(1).contains("{"), "cláusula %s" % clause.id)
+	for i: int in c.mentors.size():   # cada pareja de mentores tiene su sinergia
+		for j: int in i:
+			_check(c.duos.any(func(d: BoonData) -> bool: return d.mentors.has(c.mentors[i].id) and d.mentors.has(c.mentors[j].id)), "sinergia de %s y %s" % [c.mentors[i].id, c.mentors[j].id])
+	_check(c.mentor(c.dealer.id) == null and Atlas.FACES.has(c.dealer.id), "Trueque tiene cara y no da dones")
+	for icon: StringName in c.techniques.map(func(t: TechniqueData) -> StringName: return t.icon) + c.modules.map(func(m: ModuleData) -> StringName: return m.icon) + (c.prices + c.gifts).map(func(l: ClauseData) -> StringName: return l.icon) + [c.dealer.icon]:
+		_check(Atlas.ICONS.has(icon), "icono %s" % icon)
 	for icon: StringName in c.vows.map(func(v: VowData) -> StringName: return v.icon) + c.charms.map(func(a: CharmData) -> StringName: return a.icon):
 		_check(Atlas.ICONS.has(icon), "icono %s" % icon)
 
@@ -234,8 +246,8 @@ func _strong_hits_freeze_once() -> void:
 		var run: Run = _arena_with(pair[0])
 		run._appear(Sim.Spec.new(&"brute"), GameData.catalog.foe(&"brute"), run.hero.pos + Vector2(62, 0), 5000)
 		if pair[1] == &"fire":
-			run._combo = 2
-			run._combo_time = 0.4
+			run.arsenal.combo = 2
+			run.arsenal.combo_time = 0.4
 		var c := Sim.Controls.new()
 		c.set(pair[1], true)
 		var stops: int = 0
@@ -314,6 +326,219 @@ func _charms_work() -> void:
 	saved.dispose()
 
 
+## Ataca sin moverse y devuelve el daño hecho a cada rival.
+func _pound(run: Run, seconds: float, key: StringName = &"fire") -> Array[int]:
+	var c := Sim.Controls.new()
+	c.has_aim = true
+	c.set(key, true)
+	for i: int in int(seconds / TICK):
+		c.aim = run.hero.pos + Vector2(90, 0)
+		run.step(TICK, c)
+	var out: Array[int] = []
+	for e: Foe in run.enemies:
+		out.append(5000 - e.hp)
+	return out
+
+
+func _add_foe(run: Run, offset: Vector2, kind: StringName = &"brute") -> Foe:
+	run._appear(Sim.Spec.new(kind), GameData.catalog.foe(kind), run.hero.pos + offset, 5000)
+	run.enemies.back().wait = 99.0
+	return run.enemies.back()
+
+
+func _techniques_change_attacks() -> void:
+	for t: TechniqueData in GameData.catalog.techniques:
+		var plain: Run = _arena_with(t.style)
+		var skilled: Run = _arena_with(t.style)
+		for run: Run in [plain, skilled]:   # el segundo, fuera de la línea de tiro
+			_add_foe(run, Vector2(60, -70))
+		skilled.equip(t.id, 2)
+		_check(skilled.arsenal.technique == t.id and skilled.arsenal.rank == 2, "se equipa %s" % t.id)
+		var key: StringName = &"special" if t.id == &"embestida" else &"dash" if t.id == &"reflejo" else &"fire"
+		var a: Array[int] = _pound(plain, 1.5, key)
+		var b: Array[int] = _pound(skilled, 1.5, key)
+		_check(b[0] > 0 and (a != b or plain.shots.size() != skilled.shots.size()), "%s hace daño y no pega como siempre: %s / %s" % [t.id, a, b])
+		plain.dispose()
+		skilled.dispose()
+	var wrong: Run = _arena_with(&"canon")
+	wrong.equip(&"martillo", 3)
+	_check(wrong.arsenal.technique == &"", "una técnica de otro estilo no vale")
+	wrong.dispose()
+	# Rebote: alcanza a quien no está en la línea de tiro
+	var run: Run = _arena_with(&"canon")
+	_add_foe(run, Vector2(36, -60))
+	run.equip(&"rebote", 1)
+	_check(_pound(run, 0.5)[1] > 0, "el disparo rebota")
+	run.dispose()
+	# Tiro largo: más daño cuanto más lejos
+	var hits: Array[int] = []
+	for x: float in [40.0, 230.0]:
+		run = _arena_with(&"canon")
+		run.enemies.clear()
+		_add_foe(run, Vector2(x, 0))
+		run.equip(&"largo", 3)
+		hits.append(_pound(run, 0.5)[0])
+		run.dispose()
+	_check(hits[1] > hits[0] * 1.3, "de lejos pega más: %s" % [hits])
+	# La técnica sigue puesta al continuar la partida
+	run = _new_run(3, &"prisma")
+	run.equip(&"reflejo", 1)
+	var back: Run = Run.resume(JSON.parse_string(JSON.stringify(run.snapshot())))
+	_check(back.arsenal.technique == &"reflejo" and back.arsenal.rank == 1 and back.hero.max_dashes == run.hero.max_dashes, "técnica al continuar")
+	run.dispose()
+	back.dispose()
+
+
+func _technique_modules_add_up() -> void:
+	for pair: Array in [[&"punos", &"racha"], [&"punos", &"grieta"], [&"canon", &"explosivo"], [&"canon", &"cadencia"], [&"prisma", &"lanza"], [&"prisma", &"filo"]]:
+		var plain: Run = _arena_with(pair[0])
+		var better: Run = _arena_with(pair[0])
+		better.add_module(pair[1])
+		var a: int = _pound(plain, 3.0)[0]
+		var b: int = _pound(better, 3.0)[0]
+		_check(b > a, "%s suma daño: %d y %d" % [pair[1], a, b])
+		plain.dispose()
+		better.dispose()
+	var run: Run = _arena_with(&"punos")
+	run.add_module(&"vendas")
+	run.hero.hp = 50
+	_pound(run, 2.0)
+	_check(run.hero.hp > 50 and run.hero.hp < 55, "los remates curan un poco: %d" % run.hero.hp)
+	run.dispose()
+	run = _arena_with(&"canon")
+	run.enemies.clear()
+	_add_foe(run, Vector2(120, 26))
+	run.add_module(&"guia")
+	_check(_pound(run, 1.5)[0] > 0, "el disparo se curva")
+	run.dispose()
+	for pair: Array in [[&"coraza", &"hurt"], [&"corona", &"shock"]]:
+		run = _arena_with(&"prisma")
+		run.add_module(pair[0])
+		run.hero.invuln = 0.0
+		if pair[1] == &"hurt":
+			run.hurt(5)
+			_pound(run, 0.3, &"ally")
+		else:
+			_pound(run, 0.3, &"shock")
+		_check(_count(run, &"spike") >= 1, "%s hace brotar púas" % pair[0])
+		run.dispose()
+
+
+func _own_modules_show_up() -> void:
+	for s: StyleData in GameData.catalog.styles:
+		for i: int in 25:
+			var run: Run = _new_run(100 + i, s.id)
+			var picks: Array[Sim.Choice] = RoomFactory.module_offer(run).choices
+			var ids: Dictionary = {}
+			for c: Sim.Choice in picks:
+				ids[c.module.id] = true
+			_check(ids.size() == 3 and picks.any(func(c: Sim.Choice) -> bool: return c.module.style == s.id) and picks.all(func(c: Sim.Choice) -> bool: return c.module.style == s.id or c.module.style == &""), "tres módulos distintos y uno propio de %s" % s.id)
+			run.dispose()
+
+
+func _duos_react() -> void:
+	var run: Run = _arena_with(&"punos")
+	var foe: Foe = run.enemies[0]
+	run.chill(foe, 3.0)
+	run._burn(foe, 7.0, 3.0)
+	_check(_count(run, &"steam") == 0, "sin la sinergia no hay vapor")
+	run.boons[&"choque_termico"] = 3
+	run._burn(foe, 7.0, 3.0)
+	run.chill(foe, 3.0)
+	_check(_count(run, &"steam") == 1 and foe.hp < 5000, "revienta una vez y descansa")
+	run.dispose()
+	run = _arena_with(&"punos")
+	var far: Foe = _add_foe(run, Vector2(120, 0))
+	run._chain(run.enemies[0], 1, 10.0)
+	var weak: int = 5000 - far.hp
+	run.boons[&"electroiman"] = 3
+	far.hp = 5000
+	run._chain(run.enemies[0], 1, 10.0)
+	_check(5000 - far.hp == roundi(weak * 1.5) and far.knockback > 0.0 and cos(far.direction) < 0.0, "el rayo pega más y atrae")
+	run.boons.erase(&"electroiman")
+	run.boons[&"nevada_attack"] = 0
+	run.boons[&"fogon_attack"] = 0
+	_check(RoomFactory._duo_for(run, &"nevada").id == &"choque_termico", "se ofrece con un don de cada mentor")
+	run.dispose()
+
+
+func _deal(run: Run, price: StringName, gift: StringName, tier: int = 1) -> Sim.Deal:
+	var d := Sim.Deal.new(GameData.catalog.price(price), GameData.catalog.gift(gift), tier, RoomFactory.DEAL_LENGTH[tier])
+	run.deals.append(d)
+	return d
+
+
+func _deals_cost_then_pay() -> void:
+	for i: int in 40:
+		var fresh: Run = _new_run(200 + i)
+		var offer: Sim.Offer = RoomFactory.deal_offer(fresh, 0.7)
+		var seen: Dictionary = {}
+		for c: Sim.Choice in offer.choices:
+			seen[c.deal.price.id] = true
+			seen[c.deal.gift.id] = true
+			_check(c.deal.gift.value(c.tier) > 0, "el premio vale algo")
+		_check(offer.choices.size() == 3 and seen.size() == 6 and not offer.line.is_empty(), "tres tratos sin repetir")
+		fresh.dispose()
+	var run: Run = _arena_with(&"punos")
+	run.hero.invuln = 0.0
+	run.hurt(20)
+	var normal: int = 100 - run.hero.hp
+	var deal: Sim.Deal = _deal(run, &"fragil", &"temple")
+	run.hero.hp = 100
+	run.hero.invuln = 0.0
+	run.hurt(20)
+	_check(absi(100 - run.hero.hp - roundi(normal * 1.45)) <= 1, "Piel de cristal: %d y %d" % [normal, 100 - run.hero.hp])
+	run._advance_deals()
+	run._advance_deals()
+	_check(deal.left == 1 and run.price(&"fragil") == 45 and run.hero.max_hp == 100, "aún se paga")
+	run._advance_deals()
+	_check(deal.left == 0 and run.price(&"fragil") == 0 and run.hero.max_hp == 135 and _count(run, &"settled") == 1, "y después se cobra")
+	run._advance_deals()
+	_check(run.hero.max_hp == 135, "una sola vez")
+	run.dispose()
+	run = _arena_with(&"punos")
+	_deal(run, &"sangria", &"empuje")
+	run.hero.hp = 2
+	_pound(run, 0.1, &"special")
+	_check(run.hero.hp == 1 and run.phase == &"playing", "la cuota de sangre nunca remata")
+	_deal(run, &"silencio", &"brio")
+	AllySquad.call_ally(run)
+	run.add_charge(50.0)
+	_check(run.helper == null and run.hero.charge < 50.0, "sin cobertura no hay aliado ni definitiva")
+	_deal(run, &"torpe", &"soltura", 2)
+	_check(is_equal_approx(run.dash_time, run.hero.max_dash * 2.2), "la esquiva tarda más")
+	for i: int in 3:
+		run._advance_deals()
+	_check(run.hero.max_dashes == 2 and is_equal_approx(run.attack_power, 1.3) and run.gift(&"empuje") == 50, "premios que se quedan")
+	run.dispose()
+
+
+## Trueque no aparece antes de tiempo ni cuando ya no se podría cobrar.
+func _deals_survive_saving() -> void:
+	var rooms: Dictionary[int, bool] = {}
+	for i: int in 200:
+		var run: Run = _new_run(300 + i)
+		for room: int in [1, 2, 3, 5, 7, 8]:
+			run.room = room
+			var doors: Array[Sim.Door] = RoomFactory.doors(run)
+			_check(doors.size() <= 3, "caben las puertas")
+			if doors.any(func(d: Sim.Door) -> bool: return d.reward.type == &"deal"):
+				rooms[room + 1] = true
+				_check(run.deal_seen, "y se apunta")
+		run.dispose()
+	_check(rooms.keys().all(func(room: int) -> bool: return RoomFactory.DEAL_ROOMS.has(room)) and rooms.size() == 2, "salas de Trueque: %s" % [rooms.keys()])
+	var run: Run = _new_run(3)
+	_deal(run, &"flojo", &"brio")
+	_deal(run, &"tumulto", &"soltura", 2).left = 0
+	run._add_dash()
+	run.deal_seen = true
+	var back: Run = Run.resume(JSON.parse_string(JSON.stringify(run.snapshot())))
+	_check(back.deals.size() == 2 and back.price(&"flojo") == 25 and back.deals[0].left == 3 and back.deal_seen, "el trato en curso sigue")
+	_check(back.hero.max_dashes == 2 and back.price(&"tumulto") == 0 and back.gift(&"soltura") == 1, "y el cumplido también")
+	back.dispose()
+	run.dispose()
+
+
 func _support_softens_hits() -> void:
 	var p := Progress.new()
 	_check(is_equal_approx(p.support_power(), 0.2), "empieza en el 20 %")
@@ -343,7 +568,7 @@ func _old_threat_becomes_oath() -> void:
 	_check(p.oath == {&"dureza": 2, &"golpes": 2} and p.oath_record == 4 and p.cores == 40, "progreso: %s, récord %d" % [p.oath, p.oath_record])
 	var run: Run = _new_run(3)
 	var old: Dictionary = run.snapshot()
-	for key: String in ["oath", "charm", "charm_used"]:
+	for key: String in ["oath", "charm", "charm_used", "technique", "technique_rank", "deals", "deal_seen"]:
 		old.erase(key)
 	old["threat"] = 5
 	var back: Run = Run.resume(JSON.parse_string(JSON.stringify(old)))
@@ -394,6 +619,20 @@ func _upgrades_cost_cores() -> void:
 	for price: int in u.costs:
 		_check(Career.price_of(p, u) == price and Career.buy(p, u), "nivel de %d núcleos" % price)
 	_check(Career.price_of(p, u) == -1 and not Career.buy(p, u), "al máximo ya no se compra")
+
+
+func _techniques_cost_cores() -> void:
+	var p := Progress.new()
+	var t: TechniqueData = GameData.catalog.technique(&"martillo")
+	_check(not Career.train(p, t) and p.technique_for(&"punos") == &"", "sin núcleos no hay técnica")
+	p.cores = 1000
+	for rank: int in t.max_rank():
+		_check(Career.train(p, t) and p.technique_rank(t.id) == rank + 1, "rango %d" % (rank + 1))
+	_check(not Career.train(p, t) and p.cores == 1000 - 190 and p.technique_for(&"punos") == t.id, "al máximo no cobra más")
+	var back: Progress = Progress.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
+	_check(back.technique_rank(t.id) == 3 and back.technique_for(&"punos") == t.id and back.technique_for(&"canon") == &"", "se guarda por estilo")
+	var bad: Progress = Progress.from_dict({"techniques": {"martillo": 99, "nada": 2, "rebote": "sí"}, "technique_of": {"punos": "rebote", "canon": "rebote"}})
+	_check(bad.techniques == ({"martillo": 3} as Dictionary[String, int]) and bad.technique_of.is_empty(), "nada que no tengas se cuela: %s %s" % [bad.techniques, bad.technique_of])
 
 
 func _winning_pays() -> void:

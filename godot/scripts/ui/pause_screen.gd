@@ -1,6 +1,6 @@
 class_name PauseScreen
 extends Screen
-## Pausa: el amuleto, el juramento, los dones y los módulos que llevas, y qué hacer ahora.
+## Pausa: la técnica, el amuleto, el juramento, los tratos, los dones y los módulos que llevas, y qué hacer ahora.
 
 @onready var _room: Label = %Room
 @onready var _build: GridContainer = %Build
@@ -19,9 +19,17 @@ func show_run(run: Run) -> void:
 	_save.visible = run.room > 1
 	for old: Node in _build.get_children():
 		old.queue_free()
+	var t: TechniqueData = GameData.catalog.technique(run.arsenal.technique)
+	if t:
+		_add(t.icon, Palette.MINT, "Técnica: %s" % t.title, t.describe(run.arsenal.rank))
 	if run.charm:
 		var c: CharmData = GameData.catalog.charm(run.charm)
 		_add(c.icon, c.color, "Amuleto: %s" % c.title, c.describe() + (" Ya ha actuado." if run.charm_used else ""))
+	for d: Sim.Deal in run.deals:
+		if d.left > 0:
+			_add(d.price.icon, Color("ff8795"), "Trato: %s" % d.price.title, "%s Después: %s" % [d.price.describe(d.tier), d.gift.clause(d.tier)] + (" Queda 1 combate." if d.left == 1 else " Quedan %d combates." % d.left))
+		else:
+			_add(d.gift.icon, GameData.catalog.dealer.color, "Trato: %s" % d.gift.title, d.gift.describe(d.tier))
 	for id: StringName in run.boons:
 		var b: BoonData = GameData.catalog.boon(id)
 		_add(GameData.catalog.boon_icon(b), GameData.catalog.boon_color(b), b.title, b.describe(run.boons[id]))

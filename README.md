@@ -25,15 +25,28 @@ Elige uno en la Base, pestaña Aliados. Acude cuando lo llamas y se recarga en 3
 
 ![Juramento de Héroe](docs/juramento.png)
 
+- **Técnicas:** cada estilo se puede pelear de cuatro maneras. La clásica es gratis; las otras tres se consiguen y se mejoran con núcleos, y eliges una por estilo.
+
+  | Estilo | Técnicas |
+  | --- | --- |
+  | Puños | Torbellino (cinco golpes rápidos), Martillo (dos golpes enormes), Embestida (el especial te lanza a través de los rivales) |
+  | Cañón | Dispersión (abanico de corto alcance), Rebote (los disparos saltan a otros rivales), Tiro largo (más daño cuanto más lejos) |
+  | Cristal | Eco (las púas brotan dos veces), Jabalina (las lanzas salen volando), Reflejo (al esquivar dejas un cristal que estalla) |
 - **Amuletos:** llevas uno por patrulla. Cuatro hacen que un mentor te dé el primer don, raro o mejor; los otros dan créditos, vida, un aliado más rápido o una segunda oportunidad. Se consiguen al conocer mentores, subir de licencia y ganar el Festival.
 - **Juramento de Héroe:** se abre al vencer al Titán. Son ocho condiciones con rangos (rivales más duros, menos curas, límite de tiempo…) que suman hasta 25 puntos de peligro. Cada punto da un 8 % más de núcleos y un 6 % más de seguidores, y superar tu récord tiene premio.
 - **Modo Apoyo:** en Opciones, si quieres una partida más llevadera. Recibes un 20 % menos de daño, y un 2 % menos con cada derrota, hasta el 80 %. No quita premios.
 
+## Trueque
+
+![Trueque ofrece tres tratos](docs/trueque.png)
+
+Trueque puede esperarte en la sala 3 o en la 6, detrás de una puerta con dos flechas. No regala dones: aceptas una desventaja durante dos o tres combates y, cuando la cumples, ganas algo para el resto de la patrulla.
+
 ## Jugar
 
-Descarga `Quirk-Rush_v0.7.0.html` y ábrelo en un navegador de escritorio reciente. Es un solo archivo de 15 MB y funciona sin conexión.
+Descarga `Quirk-Rush_v0.8.0.html` y ábrelo en un navegador de escritorio reciente. Es un solo archivo de 15 MB y funciona sin conexión.
 
-Para verlo por dentro o crear un ejecutable, abre `godot/project.godot` con Godot 4.8. El progreso de la v0.6.0 se conserva y tu nivel de amenaza pasa a ser un juramento parecido; el de la v0.5.0 no pasa.
+Para verlo por dentro o crear un ejecutable, abre `godot/project.godot` con Godot 4.8. El progreso de la v0.6.0 y la v0.7.0 se conserva; el de la v0.5.0 no pasa.
 
 | Acción | Teclado y ratón | Mando |
 | --- | --- | --- |
@@ -69,7 +82,7 @@ Desde la v0.6.0 el juego vive en `godot/`. Su [guía](godot/README.md) explica d
 - `src/ui.js`: menús, controles, mando, opciones y guardado. `src/extra.css`: estilos nuevos.
 - `assets/`: tus dos ilustraciones en AVIF, con el mismo aspecto y un peso ocho veces menor.
 - `Quirk-Rush_v0.2.0.html` a `Quirk-Rush_v0.5.0.html`: versiones anteriores, para comparar.
-- `tools/export-godot.mjs`: pasa el arte y el sonido de esta versión a `godot/assets/`.
+- `tools/export-godot.mjs`: pasa el arte y el sonido de esta versión a `godot/assets/`. Después ejecuta `tools/make-trueque.py`, que añade el retrato de Trueque.
 - `original/Quirk-Rush_v0.1.0.html`: la primera versión. Aporta el logo, la música, los efectos y las fuentes.
 
 Con Node instalado, desde la carpeta del proyecto:

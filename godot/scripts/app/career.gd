@@ -135,6 +135,23 @@ static func buy(p: Progress, u: UpgradeData) -> bool:
 	return true
 
 
+## Precio del siguiente rango de una técnica, o -1 si ya está al máximo.
+static func technique_price(p: Progress, t: TechniqueData) -> int:
+	var rank: int = p.technique_rank(t.id)
+	return t.costs[rank] if rank < t.max_rank() else -1
+
+
+## Consigue o mejora una técnica. La primera vez, además, te la pone.
+static func train(p: Progress, t: TechniqueData) -> bool:
+	var price: int = technique_price(p, t)
+	if price < 0 or p.cores < price:
+		return false
+	p.cores -= price
+	p.techniques[String(t.id)] = p.technique_rank(t.id) + 1
+	p.technique_of[String(t.style)] = String(t.id)
+	return true
+
+
 static func is_style_open(p: Progress, style: StringName) -> bool:
 	return style != &"prisma" or p.prisma_unlocked
 

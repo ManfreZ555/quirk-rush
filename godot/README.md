@@ -8,10 +8,11 @@ La primera vez saldrán unos errores rojos sobre las fuentes y `theme.tres`: el 
 
 | Quiero cambiar… | Archivo |
 | --- | --- |
-| Dones, enemigos, mejoras, misiones, aliados, amuletos, juramentos, precios y textos | `resources/catalog.tres`, desde el inspector |
+| Dones, enemigos, mejoras, misiones, aliados, técnicas, amuletos, juramentos, tratos, precios y textos | `resources/catalog.tres`, desde el inspector |
 | Colores, fuentes y botones de los menús | `resources/theme.tres` |
 | Una pantalla | `scenes/ui/` y su script en `scripts/ui/` |
 | Controles | Proyecto → Configuración → Mapa de entrada |
+| Cómo ataca cada estilo y cada técnica | `scripts/core/arsenal.gd` |
 | Reglas del combate y salas | `scripts/core/` |
 | Animaciones y efectos | `scripts/view/` |
 | Sprites, música y efectos de sonido | `assets/` |
@@ -33,9 +34,10 @@ Reglas del proyecto, tomadas de las guías de Godot de [MonkeyMode](https://gith
 godot --path godot --headless -s tests/rules.gd                               # reglas, progreso y guardado
 godot --path godot --headless --fixed-fps 60 -s tests/play.gd -- prisma 2     # un bot juega 2 partidas en el juego real
 godot --path godot --headless -s tests/balance.gd -- 40 0.7 punos 4           # victorias por nivel de base
+godot --path godot --headless -s tests/balance.gd -- 40 0.7 punos 0 martillo 1  # lo mismo con una técnica
 ```
 
-En `balance.gd`, el estilo y el plan (de 0 a 4) son opcionales: con ellos puedes lanzar varias mediciones a la vez.
+En `balance.gd`, el estilo, el plan (de 0 a 4), la técnica y su rango son opcionales: con ellos puedes lanzar varias mediciones a la vez.
 
 Las pruebas guardan en `user://pruebas` y no tocan tu partida.
 
@@ -46,7 +48,7 @@ Están preparados Web, Windows y Linux en `export_presets.cfg`; el editor te ped
 ```sh
 mkdir -p godot/build/web
 godot --path godot --headless --export-release Web
-node tools/pack-godot-web.mjs godot/build/web Quirk-Rush_v0.7.0.html
+node tools/pack-godot-web.mjs godot/build/web Quirk-Rush_v0.8.0.html
 ```
 
 Con la plantilla oficial el HTML ocupa unos 21 MB. El publicado ocupa 15 MB porque usa un motor recortado, el mismo que lleva dentro el de la v0.6.0.

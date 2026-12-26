@@ -15,6 +15,8 @@ const PILLARS: Array[Array] = [
 const BARRELS: Array[Vector2] = [Vector2(120, 146), Vector2(520, 146), Vector2(120, 252), Vector2(520, 252), Vector2(320, 116), Vector2(255, 200), Vector2(385, 200)]
 const CIVIL_SPOTS: Array[Vector2] = [Vector2(96, 184), Vector2(544, 184), Vector2(150, 270), Vector2(490, 270), Vector2(320, 128), Vector2(210, 122), Vector2(430, 122)]
 const MINIBOSS_NAMES: PackedStringArray = ["MARTILLOS GEMELOS", "OJOS DEL DISTRITO"]
+const DEAL_ROOMS: Array[int] = [3, 6]       ## Salas que puede guardar Trueque: más tarde no daría tiempo a cobrar.
+const DEAL_LENGTH: Array[int] = [2, 3, 3]   ## Combates que dura la desventaja, según la rareza.
 const GOODS: Array[Dictionary] = [
 	{"id": &"med", "title": "Botiquín", "icon": &"heart", "cost": 40, "text": "Recupera 40 de vida."},
 	{"id": &"boon", "title": "Contacto", "icon": &"bolt", "cost": 85, "text": "Un mentor al azar te ofrece un don, con más opciones de que sea raro."},
@@ -93,10 +95,11 @@ static func _build_packs(run: Run) -> Array[Array]:
 	var cap: Dictionary[StringName, int] = {&"drone": 5, &"gunner": 3, &"bomb": 3, &"laser": 2, &"brute": 2 if room > 6 else 1, &"sombra": 2, &"escudo": 2 if room > 7 else 1}
 	var packs: Array[Array] = []
 	for n: int in (2 if room < 3 else 3 if room < 7 else 4):
-		var left: float = (3.0 + room * 0.6) * (1.1 if run.hard else 1.0) * (1.0 + run.vow(&"horda") / 100.0)
+		var crowd: float = (1.0 + run.vow(&"horda") / 100.0) * (1.0 + run.price(&"tumulto") / 100.0)
+		var left: float = (3.0 + room * 0.6) * (1.1 if run.hard else 1.0) * crowd
 		var pack: Array[Sim.Spec] = []
 		var count: Dictionary[StringName, int] = {}
-		while pack.size() < (SPAWNS.size() if run.oath.has(&"horda") else 7):
+		while pack.size() < (SPAWNS.size() if crowd > 1.0 else 7):
 			var fits: Array[StringName] = []
 			for kind: StringName in pool:
 				if GameData.catalog.foe(kind).cost <= left + 0.25 and count.get(kind, 0) < cap[kind]:
@@ -182,6 +185,10 @@ static func _fight_doors(run: Run, type: StringName, mentors: Array, deck: Array
 	list.append(Sim.Reward.new(&"boon", mentors[1]) if dice.below(0.55) else Sim.Reward.new(others.pop_back()))
 	if three:
 		list.append(Sim.Reward.new(others.pop_back()))
+	if DEAL_ROOMS.has(run.room + 1) and dice.below(0.45 if run.deal_seen or run.room < DEAL_ROOMS.back() - 1 else 0.85):
+		run.deal_seen = true
+		list.resize(mini(2, list.size()))
+		list.append(Sim.Reward.new(&"deal"))
 	for reward: Sim.Reward in dice.shuffled(list):
 		deck.append(Sim.Door.new(type, reward))
 	var rescue: Sim.Door = null
@@ -199,7 +206,7 @@ static func _fight_doors(run: Run, type: StringName, mentors: Array, deck: Array
 static func roll_tier(run: Run, bonus: float) -> int:
 	var x: float = run.dice.roll()
 	var epic: float = 0.05 + run.luck * 0.04 + bonus * 0.12
-	var rare: float = 0.22 + run.luck * 0.09 + bonus * 0.3
+	var rare: float = 0.22 + run.luck * 0.09 + bonus * 0.3 + run.gift(&"fortuna") / 100.0
 	return 2 if x < epic else 1 if x < epic + rare else 0
 
 
@@ -239,32 +246,59 @@ static func boon_offer(run: Run, mentor: StringName, bonus: float) -> Sim.Offer:
 			offer.choices.append(c)
 	if offer.choices.is_empty():
 		return training_offer(run)
-	if not run.met.has(mentor):
-		offer.line = m.first_line
-	elif run.hero.hp < run.hero.max_hp * 0.3:
-		offer.line = m.low_line
-	elif run.room == 1 and dice.below(0.6):
-		offer.line = m.back_line
-	else:
-		offer.line = dice.pick(m.lines)
-	run.met[mentor] = true
+	offer.line = _greeting(run, m, run.room == 1 and dice.below(0.6))
+	return offer
+
+
+## Lo que dice quien te atiende. Con `back`, recuerda que ya volviste de otra patrulla.
+static func _greeting(run: Run, m: MentorData, back: bool) -> String:
+	var known: bool = run.met.has(m.id)
+	run.met[m.id] = true
+	if not known:
+		return m.first_line
+	if run.hero.hp < run.hero.max_hp * 0.3:
+		return m.low_line
+	return m.back_line if back else str(run.dice.pick(m.lines))
+
+
+## Tres tratos: cada uno junta una desventaja pasajera y un premio para el resto de la partida.
+static func deal_offer(run: Run, bonus: float) -> Sim.Offer:
+	var dice: Dice = run.dice
+	var catalog: Catalog = GameData.catalog
+	var gifts: Array = dice.shuffled(catalog.gifts)
+	var prices: Array = dice.shuffled(catalog.prices.filter(func(c: ClauseData) -> bool: return run.price(c.id) == 0))
+	var offer := Sim.Offer.new(&"deal")
+	offer.mentor = catalog.dealer.id
+	for i: int in 3:
+		var c := Sim.Choice.new()
+		c.tier = roll_tier(run, bonus)
+		var prize: ClauseData = gifts.filter(func(g: ClauseData) -> bool: return g.value(c.tier) > 0)[0]
+		gifts.erase(prize)
+		c.deal = Sim.Deal.new(prices[i], prize, c.tier, DEAL_LENGTH[c.tier])
+		offer.choices.append(c)
+	offer.line = _greeting(run, catalog.dealer, dice.below(0.25) and not run.deals)
 	return offer
 
 
 static func _duo_for(run: Run, mentor: StringName) -> BoonData:
-	for d: BoonData in GameData.catalog.duos:
-		if d.mentors.has(mentor) and not run.boons.has(d.id) and run.mentor_owned(d.mentors[0]) and run.mentor_owned(d.mentors[1]):
-			return d
-	return null
+	var ready: Array[BoonData] = GameData.catalog.duos.filter(func(d: BoonData) -> bool:
+		return d.mentors.has(mentor) and not run.boons.has(d.id) and run.mentor_owned(d.mentors[0]) and run.mentor_owned(d.mentors[1]))
+	return run.dice.pick(ready) if ready else null
 
 
+## Tres módulos. Si quedan de los exclusivos de tu estilo, siempre sale alguno.
 static func module_offer(run: Run) -> Sim.Offer:
 	var list: Array[ModuleData] = []
 	for m: ModuleData in GameData.catalog.modules:
 		if not run.perks.has(m.id) and (m.style == &"" or m.style == run.style):
 			list.append(m)
+	var picks: Array = run.dice.shuffled(list)
+	var own: Array = picks.filter(func(m: ModuleData) -> bool: return m.style != &"")
+	picks = picks.slice(0, 3)
+	if own and not picks.any(func(m: ModuleData) -> bool: return m.style != &""):
+		picks[2] = own[0]
 	var offer := Sim.Offer.new(&"module")
-	for m: ModuleData in run.dice.shuffled(list).slice(0, 3):
+	for m: ModuleData in picks:
 		var c := Sim.Choice.new()
 		c.module = m
 		offer.choices.append(c)

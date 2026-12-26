@@ -21,3 +21,4 @@ var look: float = 0.0
 var evade: float = 1.0
 var slip: float = 0.0
 var zone_tick: float = 0.0
+var steam: float = 0.0        ## Descanso entre dos choques térmicos.

@@ -3,38 +3,16 @@ extends RefCounted
 ## Una partida completa. No conoce la escena ni la interfaz: recibe los controles
 ## con `step` y deja avisos en `events` para que otros los conviertan en espectáculo.
 
-class Swing:
-	var damage: float
-	var cd: float
-	var reach: float
-	var half: float
-	var push: float
-	var heavy: bool
-
-	func _init(p_damage: float, p_cd: float, p_reach: float, p_half: float, p_push: float, p_heavy: bool) -> void:
-		damage = p_damage
-		cd = p_cd
-		reach = p_reach
-		half = p_half
-		push = p_push
-		heavy = p_heavy
-
 const ENTER_TIME: float = 0.42   ## Lo que tarda en abrirse el telón de cada sala.
 const SUBSTEP: float = 90.0
-const SWING_POSES: Array[StringName] = [&"jab", &"cross", &"heavy", &"lunge"]
-const LANCE_WAIT: PackedFloat64Array = [0.25, 0.25, 0.46, 0.34]
 const BUFFER_TIME: float = 0.13       ## Lo que se recuerda una pulsación que llega pronto.
 const FIRE_BUFFER: float = 0.2        ## El ataque, algo más: así cubre la esquiva entera.
 const SPECIAL_STOP: float = 0.05      ## Congelación de los golpes fuertes al conectar.
 const PULSE_STOP: float = 0.05
-const SPIKE_STOP: float = 0.04
+const DASH_SPEED: float = 600.0
 const OVERTIME_DAMAGE: int = 3        ## Vida por segundo que quita el Contrarreloj al agotarse.
+const STEAM_REST: float = 1.5         ## Descanso entre dos choques térmicos del mismo rival.
 const FLAIR_REPEAT: PackedFloat64Array = [1.0, 0.75, 0.5, 0.32, 0.2]
-
-static var _swings: Array[Swing] = [
-	Swing.new(18.0, 0.24, 58.0, 1.05, 70.0, false), Swing.new(18.0, 0.24, 58.0, 1.05, 70.0, false),
-	Swing.new(36.0, 0.42, 68.0, 1.3, 330.0, true), Swing.new(30.0, 0.3, 82.0, 0.75, 190.0, true),
-]
 
 var dice: Dice
 var phase: StringName = &"playing"   ## playing · offer · won · lost
@@ -48,6 +26,7 @@ var kills: int = 0
 var credits: int = 0
 var cores_won: int = 0
 var hero := Hero.new()
+var arsenal := Arsenal.new()
 var enemies: Array[Foe] = []
 var shots: Array[Sim.Shot] = []
 var tells: Array[Sim.Tell] = []
@@ -69,6 +48,8 @@ var levels: Dictionary = {}
 var oath: Dictionary[StringName, int] = {}   ## Juramento de Héroe: condición → rango.
 var charm: StringName = &""           ## Amuleto elegido en la base.
 var charm_used: bool = false          ## Los amuletos de un solo uso ya han actuado.
+var deals: Array[Sim.Deal] = []       ## Tratos con Trueque, en curso y cumplidos.
+var deal_seen: bool = false           ## Ya ha salido una puerta de Trueque.
 var support: float = 0.0              ## Modo Apoyo: parte del daño que se perdona.
 var time_left: float = INF            ## Segundos del Contrarreloj; INF si no hay límite.
 var strength: float = 0.0
@@ -118,7 +99,9 @@ var call_time: float:
 var haste: float:
 	get: return (1.4 if perks.has(&"speed") else 1.0) * (1.2 if hero.over else 1.0)
 var attack_power: float:
-	get: return 1.0 + val(&"nevada_attack") / 100.0 + val(&"contrapeso_attack") / 100.0
+	get: return 1.0 + val(&"nevada_attack") / 100.0 + val(&"contrapeso_attack") / 100.0 + gift(&"brio") / 100.0
+var dash_time: float:   ## Lo que tarda en volver una esquiva.
+	get: return hero.max_dash * (1.0 + price(&"torpe") / 100.0)
 
 var _cues: Array[Sim.Cue] = []
 var _reward: Sim.Reward
@@ -126,12 +109,8 @@ var _shop: Sim.Offer
 var _kiosk_wait: bool = false
 var _boss_max: float = 1.0
 var _flair_keys: Array[StringName] = []
-var _fire_cd: float = 0.0
-var _combo: int = 0
-var _combo_time: float = 0.0
 var _dash_dir: float = 0.0
 var _dash_gap: float = 0.0
-var _hand: bool = false
 var _fire_held: bool = false
 var _stops: Dictionary[StringName, bool] = {}   ## Golpes lanzados que aún pueden congelar la acción.
 var _overtime: float = 0.0
@@ -174,6 +153,19 @@ func _setup(p_style: StringName, p_levels: Dictionary, p_oath: Dictionary[String
 	hero.pos = Vector2(320.0, 262.0)
 
 
+## Técnica elegida en la base. Con un id vacío, el estilo de siempre.
+func equip(technique: StringName, rank: int) -> void:
+	var data: TechniqueData = GameData.catalog.technique(technique)
+	if not data or data.style != style:
+		return
+	arsenal.equip(technique, rank)
+
+
+func _add_dash() -> void:
+	hero.max_dashes += 1
+	hero.dashes += 1
+
+
 func _level(id: String) -> int:
 	return int(levels.get(id, 0))
 
@@ -183,6 +175,8 @@ func snapshot() -> Dictionary:
 	var h: Hero = hero
 	return {
 		"v": 1, "ally": String(ally), "call": call_wait, "style": String(style), "oath": Oath.write(oath), "charm": String(charm), "charm_used": charm_used, "levels": levels.duplicate(),
+		"technique": String(arsenal.technique), "technique_rank": arsenal.rank, "deal_seen": deal_seen,
+		"deals": deals.map(func(d: Sim.Deal) -> Array: return [String(d.price.id), String(d.gift.id), d.tier, d.left]),
 		"met": met.keys().map(func(id: StringName) -> String: return String(id)),
 		"door": {"type": String(door.type), "reward": String(door.reward.type), "mentor": String(door.reward.mentor), "hard": door.hard, "rescue": door.rescue},
 		"room": room - 1, "credits": credits, "cores": cores_won, "time": time, "kills": kills, "rescue_seen": rescue_seen, "stats": stats.to_dict(),
@@ -225,8 +219,21 @@ static func resume(s: Dictionary) -> Run:
 		run.hero.max_dash *= 0.5
 	if run.perks.has(&"storm"):
 		run.hero.max_shock = 3.0
+	run.equip(StringName(str(s.get("technique", ""))), int(s.get("technique_rank", 1)))
+	run._read_deals(s)
 	run.enter_room(Sim.Door.new(StringName(d["type"]), Sim.Reward.new(StringName(d["reward"]), StringName(d["mentor"])), bool(d["hard"])), bool(d["rescue"]))
 	return run
+
+
+func _read_deals(s: Dictionary) -> void:
+	deal_seen = s.get("deal_seen") == true
+	for entry: Array in s.get("deals", []):
+		var cost: ClauseData = GameData.catalog.price(StringName(entry[0]))
+		var prize: ClauseData = GameData.catalog.gift(StringName(entry[1]))
+		if cost and prize:
+			deals.append(Sim.Deal.new(cost, prize, clampi(int(entry[2]), 0, 2), maxi(0, int(entry[3]))))
+			if int(entry[3]) <= 0 and prize.id == &"soltura":   # la vida máxima ya va en la partida guardada
+				_add_dash()
 
 
 ## Rompe las referencias cruzadas para que la memoria se libere al terminar.
@@ -268,6 +275,24 @@ func val(id: StringName) -> float:
 ## Valor de una condición del juramento; 0 si no está activa.
 func vow(id: StringName) -> int:
 	return GameData.catalog.vow(id).value(oath[id]) if oath.has(id) else 0
+
+
+## Lo que te está costando un trato en curso; 0 si no hay ninguno con esa cláusula.
+func price(id: StringName) -> int:
+	var sum: int = 0
+	for d: Sim.Deal in deals:
+		if d.left > 0 and d.price.id == id:
+			sum += d.price.value(d.tier)
+	return sum
+
+
+## Lo que ganaste con tratos ya cumplidos.
+func gift(id: StringName) -> int:
+	var sum: int = 0
+	for d: Sim.Deal in deals:
+		if d.left == 0 and d.gift.id == id:
+			sum += d.gift.value(d.tier)
+	return sum
 
 
 ## Valor del amuleto, si es el que llevas.
@@ -363,6 +388,7 @@ func enter_room(p_door: Sim.Door, p_rescue: bool = false) -> void:
 	time_left = _time_limit()
 	_overtime = 0.0
 	_stops.clear()
+	arsenal.charging = false
 	var h: Hero = hero
 	h.pos = Vector2(320.0, 225.0 if room == 1 else 286.0)
 	h.invuln = 0.6
@@ -439,7 +465,7 @@ func _clear_room() -> void:
 	tells = []
 	_cues = []
 	fires = []
-	_drop_enemy_shots()
+	drop_enemy_shots()
 	cores_won += 40 if type == &"boss" else 9 if type == &"elite" or type == &"duel" else 4
 	hero.over = false
 	if not room_hurt:
@@ -447,6 +473,7 @@ func _clear_room() -> void:
 		if type != &"boss":
 			credits += 6
 			event(&"perfect", hero.pos, 0.0, 6)
+	_advance_deals()
 	if rank == 4:
 		stats.top_rank += 1
 	if rank >= 3 and type != &"boss":
@@ -465,6 +492,23 @@ func _clear_room() -> void:
 	pickup.pos = Vector2(320.0, 145.0) if Geo.dist(hero.pos, Vector2(320.0, 205.0)) < 50.0 else Vector2(320.0, 205.0)
 	pickup.reward = _reward
 	event(&"clear", hero.pos)
+
+
+## Cada combate superado acerca el premio de los tratos en curso.
+func _advance_deals() -> void:
+	for d: Sim.Deal in deals:
+		if d.left == 0:
+			continue
+		d.left -= 1
+		if d.left > 0:
+			continue
+		match d.gift.id:
+			&"temple":
+				hero.max_hp += d.gift.value(d.tier)
+				heal(d.gift.value(d.tier))
+			&"soltura":
+				_add_dash()
+		event(&"settled", hero.pos).text = d.gift.title
 
 
 func _open_doors() -> void:
@@ -493,6 +537,8 @@ func _take(reward: Sim.Reward) -> void:
 			_open(RoomFactory.module_offer(self))
 		&"training":
 			_open(RoomFactory.training_offer(self))
+		&"deal":
+			_open(RoomFactory.deal_offer(self, bonus))
 		&"heart":
 			var n: int = 35 if hard else 25
 			hero.max_hp += n
@@ -517,6 +563,8 @@ func choose(i: int) -> bool:
 			return _buy(c)
 		&"module":
 			add_module(c.module.id)
+		&"deal":
+			deals.append(c.deal)
 		_:
 			var old: BoonData = slot_owner(c.boon.slot, c.boon.id)
 			if old:
@@ -861,7 +909,7 @@ func _stand_up(hp: int) -> void:
 	h.hp = mini(hp, h.max_hp)
 	h.invuln = 1.8
 	slow = 0.7
-	_drop_enemy_shots()
+	drop_enemy_shots()
 	var kept: Array[Sim.Tell] = []
 	for t: Sim.Tell in tells:
 		if t.kind == &"spawn":
@@ -921,8 +969,13 @@ func _use(key: StringName) -> bool:
 	return true
 
 
+## Prepara la congelación de un golpe fuerte: solo cuenta la primera vez que acierta.
+func arm_stop(key: StringName) -> void:
+	_stops[key] = true
+
+
 ## Un golpe fuerte congela la acción una sola vez, aunque alcance a varios.
-func _stop_once(key: StringName, t: float) -> void:
+func stop_once(key: StringName, t: float) -> void:
 	if _stops.erase(key):
 		freeze = maxf(freeze, t)
 
@@ -938,14 +991,17 @@ func _update_hero(dt: float, input: Sim.Controls) -> void:
 		buffer[&"dash"] = 0.0
 		_dash(move_dir if h.moving else aim)
 	if h.dashing > 0.0:
-		h.pos = Geo.point(h.pos, _dash_dir, minf(h.dashing, dt) * 600.0)
+		h.pos = Geo.point(h.pos, _dash_dir, minf(h.dashing, dt) * DASH_SPEED)
 		h.dashing = maxf(0.0, h.dashing - dt)
 		h.facing = -1 if cos(_dash_dir) < 0.0 else 1
 		h.moving = true
 		h.since_dash = 0.0
 		h.pos = Geo.clamp_arena(h.pos)
 		collide(h, true)
-		if h.dashing == 0.0 and has(&"contrapeso_dash"):
+		if arsenal.charging:
+			arsenal.plow(self, _dash_dir)
+			arsenal.charging = h.dashing > 0.0
+		elif h.dashing == 0.0 and has(&"contrapeso_dash"):
 			event(&"quake", h.pos, 60.0)
 			push_all(h.pos, 60.0, val(&"contrapeso_dash"), 360.0, &"dash")
 		return
@@ -953,8 +1009,8 @@ func _update_hero(dt: float, input: Sim.Controls) -> void:
 		h.pos = Geo.point(h.pos, h.push_dir, h.push * dt)
 		h.push *= exp(-dt * 16.0)
 	if h.moving:
-		var speed: float = (156.0 if perks.has(&"boots") else 130.0) * (1.24 if h.over else 0.7 if h.strain > 0.0 else 1.0)
-		h.pos = Geo.point(h.pos, move_dir, dt * speed * (0.55 if style != &"canon" and _fire_cd > 0.06 else 1.0))
+		var speed: float = (156.0 if perks.has(&"boots") else 130.0) * (1.24 if h.over else 0.7 if h.strain > 0.0 else 1.0) * (1.0 + gift(&"zancada") / 100.0)
+		h.pos = Geo.point(h.pos, move_dir, dt * speed * (0.55 if style != &"canon" and arsenal.wait > 0.06 else 1.0))
 	for e: Foe in enemies:
 		if e.kind == &"boss":   # el jefe no se queda encima
 			var gap: float = 34.0 - Geo.dist(e.pos, h.pos)
@@ -969,15 +1025,13 @@ func _update_hero(dt: float, input: Sim.Controls) -> void:
 	if h.charge >= 100.0 and _use(&"ult"):
 		_ultimate()
 	elif h.cd_shock == 0.0 and _use(&"shock"):
-		_pulse()
+		arsenal.pulse(self)
 	elif h.cd_special == 0.0 and _use(&"special"):
-		_special(aim)
-	elif (input.fire or buffer[&"fire"] > 0.0) and _fire_cd == 0.0:
+		_pay_blood()
+		arsenal.special(self, aim)
+	elif (input.fire or buffer[&"fire"] > 0.0) and arsenal.wait == 0.0:
 		buffer[&"fire"] = 0.0
-		match style:
-			&"punos": _swing(aim)
-			&"canon": _shoot(aim)
-			&"prisma": _lance(aim)
+		arsenal.attack(self, aim)
 
 
 func _hero_timers(dt: float) -> void:
@@ -988,12 +1042,9 @@ func _hero_timers(dt: float) -> void:
 		h.cd_dash -= dt
 		if h.cd_dash <= 0.0:
 			h.dashes += 1
-			h.cd_dash = h.max_dash if h.dashes < h.max_dashes else 0.0
-	_fire_cd = maxf(0.0, _fire_cd - dt)
+			h.cd_dash = dash_time if h.dashes < h.max_dashes else 0.0
+	arsenal.advance(dt)
 	_dash_gap = maxf(0.0, _dash_gap - dt)
-	_combo_time = maxf(0.0, _combo_time - dt)
-	if _combo_time == 0.0:
-		_combo = 0
 	h.invuln = maxf(0.0, h.invuln - dt)
 	h.hurt_time = maxf(0.0, h.hurt_time - dt)
 	h.attack = maxf(0.0, h.attack - dt / 0.17)
@@ -1008,7 +1059,7 @@ func _update_limit(dt: float) -> void:
 	if _use(&"over"):
 		_toggle_over()
 	if h.over:
-		h.limit -= dt * 27.0
+		h.limit -= dt * 27.0 / (1.0 + gift(&"aguante") / 100.0)
 		if h.limit <= 0.0:
 			_backlash()
 	elif h.strain > 0.0:
@@ -1051,7 +1102,17 @@ func _backlash() -> void:
 	event(&"strain", h.pos, 40.0, n)
 
 
+## Trato «Cuota de sangre»: nunca te remata.
+func _pay_blood() -> void:
+	var n: int = mini(price(&"sangria"), hero.hp - 1)
+	if n > 0:
+		hero.hp -= n
+		event(&"toll", hero.pos, 0.0, n)
+
+
 func add_charge(n: float) -> void:
+	if price(&"silencio"):
+		return
 	var was: float = hero.charge
 	hero.charge = minf(100.0, hero.charge + n)
 	if was < 100.0 and hero.charge == 100.0:
@@ -1089,17 +1150,13 @@ func _update_flair(dt: float) -> void:
 func _dash(dir: float) -> void:
 	var h: Hero = hero
 	if h.dashes == h.max_dashes:
-		h.cd_dash = h.max_dash
+		h.cd_dash = dash_time
 	h.dashes -= 1
-	_dash_gap = 0.2
-	_dash_dir = dir
 	h.pose = null
-	h.dodged = false
-	h.dashing = 0.14
-	h.since_dash = 0.0
-	h.push = 0.0
-	h.invuln = maxf(h.invuln, 0.26)
 	var from: Vector2 = h.pos
+	arsenal.charging = false
+	launch(dir, 0.14)
+	arsenal.leave_mirror(self, from)
 	var to: Vector2 = Geo.clamp_arena(Geo.point(from, dir, 84.0))
 	event(&"dash", from, 0.0, 0, to)
 	if has(&"centella_dash"):
@@ -1119,160 +1176,16 @@ func _dash(dir: float) -> void:
 				hit(e, val(&"nevada_dash"), &"dash")
 
 
-func _swing(aim: float) -> void:
+## Impulso invulnerable: lo usan la esquiva y la Embestida.
+func launch(dir: float, seconds: float) -> void:
 	var h: Hero = hero
-	var burst: bool = h.since_dash < 0.26
-	var id: int = 3 if burst else _combo
-	var s: Swing = _swings[id]
-	var long: bool = perks.has(&"reach")
-	var reach: float = s.reach * (1.35 if long else 1.0)
-	var dmg: float = s.damage * (1.15 if long else 1.0) * attack_power
-	_fire_cd = s.cd / haste
-	_combo_time = _fire_cd + 0.4
-	_combo = 1 if burst else (_combo + 1) % 3
-	h.act(SWING_POSES[id], 0.4 if s.heavy else 0.27, aim)
-	h.attack = 1.0
-	h.push = 300.0 if id == 3 else 230.0 if s.heavy else 150.0
-	h.push_dir = aim
-	var near: float = INF
-	for e: Foe in enemies:
-		near = minf(near, Geo.dist(h.pos, e.pos) - e.radius)
-	if near < 26.0:
-		h.push *= 0.25
-	var ev: Sim.Event = event(&"swing", h.pos, reach, 1 if s.heavy else 0, Geo.point(h.pos, aim, reach))
-	ev.half = s.half
-	ev.side = -1 if id == 1 else 1
-	ev.step = id
-	var landed: bool = false
-	for e: Foe in enemies.duplicate():
-		if e.hp > 0 and _in_cone(e.pos, e.radius, aim, reach, s.half):
-			landed = true
-			hit(e, dmg, &"attack", s.heavy, id)
-			_on_attack(e)
-			shove(e, Geo.angle(h.pos, e.pos), s.push * (1.6 if has(&"contrapeso_attack") else 1.0), s.heavy)
-	for p: Sim.Prop in props:
-		if p.kind == &"barrel" and _in_cone(p.pos, p.r, aim, reach, s.half):
-			light(p)
-	if s.heavy:
-		var kept: Array[Sim.Shot] = []
-		for b: Sim.Shot in shots:
-			if b.kind != &"enemy" or not _in_cone(b.pos, 8.0, aim, reach, s.half):
-				kept.append(b)
-		shots = kept
-		if landed:
-			freeze = maxf(freeze, 0.05)
-	if perks.has(&"split") and s.heavy and not burst:
-		for a: float in [-0.24, 0.0, 0.24]:
-			bullet(&"wave", h.pos, aim + a, 340.0, 8.0, 16.0 * attack_power, 0)
-
-
-func _in_cone(p: Vector2, extra: float, aim: float, reach: float, half: float) -> bool:
-	var d: float = Geo.dist(hero.pos, p)
-	if d > reach + extra:
-		return false
-	return d < extra + 12.0 or absf(Geo.turn(aim, Geo.angle(hero.pos, p))) < half + extra / maxf(d, 20.0) * 0.6
-
-
-## Prisma: dos lanzas que atraviesan y un remate de púas que brotan del suelo.
-func _lance(aim: float) -> void:
-	var h: Hero = hero
-	var burst: bool = h.since_dash < 0.26
-	var id: int = 3 if burst else _combo
-	var mul: float = attack_power
-	_fire_cd = LANCE_WAIT[id] / haste
-	_combo_time = _fire_cd + 0.4
-	_combo = 1 if burst else (_combo + 1) % 3
-	h.attack = 1.0
-	h.push = 90.0 if id < 2 else 40.0
-	h.push_dir = aim
-	if id >= 2:
-		_stops[&"spike"] = true
-	if id == 3:
-		h.act(&"slam", 0.4)
-		_erupt(h.pos, 62.0, 24.0 * mul, 0.06, true)
-		return
-	if id == 2:
-		h.act(&"cast", 0.4, aim)
-		for a: float in ([-0.5, 0.0, 0.5] if perks.has(&"split") else [0.0]):
-			for i: int in 3:
-				_erupt(Geo.point(h.pos, aim + a, 40.0 + i * 36.0), 25.0, 18.0 * mul, 0.05 + i * 0.06, i == 1)
-		return
-	h.act(&"cross" if id else &"jab", 0.27, aim)
-	var to: Vector2 = Geo.point(h.pos, aim, 96.0)
-	var ev: Sim.Event = event(&"lance", h.pos, 96.0, 0, to)
-	ev.dir = aim
-	ev.side = -1 if id else 1
-	for e: Foe in enemies.duplicate():
-		if e.hp > 0 and Geo.segment_dist(e.pos, h.pos, to) < e.radius + 9.0:
-			hit(e, 15.0 * mul, &"attack", false, id)
-			_on_attack(e)
-			shove(e, aim, 60.0, false)
-	for p: Sim.Prop in props:
-		if p.kind == &"barrel" and Geo.segment_dist(p.pos, h.pos, to) < p.r + 6.0:
-			light(p)
-
-
-func _erupt(at: Vector2, r: float, dmg: float, delay: float, proc: bool) -> void:
-	after(delay, func() -> void:
-		var spot: Vector2 = Geo.clamp_arena(at)
-		event(&"spike", spot, r)
-		_drop_enemy_shots(spot, r)
-		for e: Foe in blast(spot, r, dmg, &"attack", true, 2):
-			_stop_once(&"spike", SPIKE_STOP)
-			if proc:
-				_on_attack(e)
-			shove(e, Geo.angle(hero.pos, e.pos), 210.0 * (1.6 if has(&"contrapeso_attack") else 1.0), true)
-		for p: Sim.Prop in props:
-			if p.kind == &"barrel" and Geo.dist(spot, p.pos) < r + p.r:
-				light(p))
-
-
-func _shoot(aim: float) -> void:
-	var h: Hero = hero
-	var pierce: bool = perks.has(&"pierce")
-	var dmg: float = (15.6 if pierce else 13.0) * attack_power
-	var hits: int = 0 if pierce else 1
-	_hand = not _hand
-	h.act(&"shootA" if _hand else &"shootB", 0.2, aim)
-	h.attack = 1.0
-	_fire_cd = 0.22 / haste
-	bullet(&"punch", h.pos, aim, 365.0, 6.0, dmg, hits)
-	if perks.has(&"split"):
-		for a: float in [-0.21, 0.21]:
-			bullet(&"punch", h.pos, aim + a, 365.0, 5.0, dmg / 2.0, hits)
-	event(&"punch", h.pos, 6.0, 0, Geo.point(h.pos, aim, 100.0))
-
-
-func _special(aim: float) -> void:
-	var h: Hero = hero
-	var dmg: float = 54.0 * (1.0 + val(&"contrapeso_special") / 100.0)
-	h.cd_special = h.max_special
-	h.attack = 1.0
-	h.act(&"cast", 0.36, aim)
-	_stops[&"special"] = true
-	for a: float in ([-0.32, 0.0, 0.32] if perks.has(&"burst") else [0.0]):
-		bullet(&"special", h.pos, aim + a, 385.0, 15.0, dmg, 0)
-	event(&"special", h.pos, 15.0, 0, Geo.point(h.pos, aim, 100.0))
-
-
-func _pulse() -> void:
-	var h: Hero = hero
-	var r: float = 102.0 * (1.4 if perks.has(&"storm") else 1.0) * (1.25 if has(&"contrapeso_shock") else 1.0)
-	h.cd_shock = h.max_shock
-	h.attack = 1.0
-	h.act(&"slam", 0.42)
-	event(&"shock", h.pos, r)
-	_drop_enemy_shots(h.pos, r)
-	var struck: Array[Foe] = push_all(h.pos, r, 38.0, 360.0, &"shock")
-	if not struck.is_empty():
-		freeze = maxf(freeze, PULSE_STOP)
-	for e: Foe in struck:
-		if has(&"centella_shock"):
-			_chain(e, 2, val(&"centella_shock"))
-		if has(&"fogon_shock"):
-			_burn(e, val(&"fogon_shock"), 4.0)
-		if has(&"nevada_shock"):
-			_freeze_foe(e, val(&"nevada_shock"))
+	_dash_gap = seconds + 0.06
+	_dash_dir = dir
+	h.dodged = false
+	h.dashing = seconds
+	h.since_dash = 0.0
+	h.push = 0.0
+	h.invuln = maxf(h.invuln, seconds + 0.12)
 
 
 func _ultimate() -> void:
@@ -1283,7 +1196,7 @@ func _ultimate() -> void:
 	h.invuln = maxf(0.7, h.invuln)
 	freeze = 0.09
 	event(&"ult", h.pos, 270.0)
-	_drop_enemy_shots()
+	drop_enemy_shots()
 	push_all(h.pos, 270.0, 190.0, 340.0, &"ult")
 
 
@@ -1331,7 +1244,7 @@ func cancel(e: Foe) -> void:
 	tells = kept
 
 
-func _on_attack(e: Foe) -> void:
+func on_attack(e: Foe) -> void:
 	if has(&"centella_attack"):
 		_chain(e, 2, val(&"centella_attack"))
 	if has(&"fogon_attack"):
@@ -1340,7 +1253,7 @@ func _on_attack(e: Foe) -> void:
 		chill(e, 2.0)
 
 
-func _on_special(e: Foe) -> void:
+func on_special(e: Foe) -> void:
 	if has(&"centella_special"):
 		_chain(e, 3, val(&"centella_special"))
 	if has(&"fogon_special"):
@@ -1356,6 +1269,15 @@ func _on_special(e: Foe) -> void:
 				shove(o, Geo.angle(o.pos, e.pos), minf(420.0, d * 9.0), true)
 
 
+func on_pulse(e: Foe) -> void:
+	if has(&"centella_shock"):
+		_chain(e, 2, val(&"centella_shock"))
+	if has(&"fogon_shock"):
+		_burn(e, val(&"fogon_shock"), 4.0)
+	if has(&"nevada_shock"):
+		_freeze_foe(e, val(&"nevada_shock"))
+
+
 func _burn(e: Foe, dps: float, t: float) -> void:
 	if e.hp <= 0:
 		return
@@ -1363,10 +1285,21 @@ func _burn(e: Foe, dps: float, t: float) -> void:
 		e.burn_tick = 0.5
 	e.burn_dps = maxf(e.burn_dps if e.burn_t > 0.0 else 0.0, dps)
 	e.burn_t = maxf(e.burn_t, t)
+	_steam(e)
 
 
 func chill(e: Foe, t: float) -> void:
 	e.chill = maxf(e.chill, t)
+	_steam(e)
+
+
+## Sinergia Choque térmico: fuego y frío a la vez.
+func _steam(e: Foe) -> void:
+	if e.hp <= 0 or e.steam > 0.0 or e.chill <= 0.0 or e.burn_t <= 0.0 or not has(&"choque_termico"):
+		return
+	e.steam = STEAM_REST
+	event(&"steam", e.pos, 50.0)
+	blast(e.pos, 50.0, 30.0, &"blast")
 
 
 func _freeze_foe(e: Foe, t: float) -> void:
@@ -1402,8 +1335,11 @@ func _chain(from: Foe, jumps: int, dmg: float) -> void:
 	var seen: Dictionary[Foe, bool] = {from: true}
 	var at: Foe = from
 	var cold: bool = has(&"superconductor")
+	var magnet: bool = has(&"electroiman")
 	if cold and from.chill > 0.0:
 		jumps += 1
+	if magnet:
+		dmg *= 1.5
 	for i: int in jumps:
 		var next: Foe = null
 		var best: float = 118.0
@@ -1420,6 +1356,8 @@ func _chain(from: Foe, jumps: int, dmg: float) -> void:
 		hit(next, dmg * (2.0 if cold and next.chill > 0.0 else 1.0), &"chain")
 		if has(&"plasma"):
 			_burn(next, 8.0, 3.0)
+		if magnet:
+			shove(next, Geo.angle(next.pos, at.pos), minf(320.0, Geo.dist(next.pos, at.pos) * 6.0), false)
 		at = next
 	# Contra un solo rival (los jefes) el rayo rebota sobre él: nunca es un don muerto.
 	if seen.size() == 1 and from.hp > 0:
@@ -1436,7 +1374,7 @@ func hit(e: Foe, amount: float, src: StringName = &"attack", heavy: bool = false
 	var direct: bool = src == &"attack" or src == &"special"
 	if direct and (_evades(e) or _blocks(e, amount, heavy or src == &"special")):
 		return
-	var mul: float = 1.0 + (0.35 if perks.has(&"power") else 0.0) + strength + (0.25 if h.over else 0.0)
+	var mul: float = (1.0 + (0.35 if perks.has(&"power") else 0.0) + strength + (0.25 if h.over else 0.0)) * (1.0 - price(&"flojo") / 100.0)
 	if h.counter > 0.0 and direct:
 		mul *= 1.6
 		h.counter = 0.0
@@ -1585,7 +1523,7 @@ func hurt(amount: float) -> void:
 			add_flair(&"dodge", 16.0)
 			event(&"dodge", h.pos, 40.0)
 		return
-	var n: int = maxi(1, roundi(amount * foe_damage * (1.0 - val(&"nevada_passive") / 100.0) * GameData.catalog.style(style).damage_taken * (1.0 - support)))
+	var n: int = maxi(1, roundi(amount * foe_damage * (1.0 - val(&"nevada_passive") / 100.0) * GameData.catalog.style(style).damage_taken * (1.0 + price(&"fragil") / 100.0) * (1.0 - support)))
 	room_hurt = true
 	flair *= 0.55
 	_rerank()
@@ -1594,25 +1532,28 @@ func hurt(amount: float) -> void:
 	h.hurt_time = 0.09
 	freeze = maxf(freeze, 0.05)
 	event(&"hurt", h.pos, 10.0, n)
+	arsenal.retaliate(self)
 
 
 # ---------- proyectiles, fuego y escenario ----------
 
 ## `hits` 0 significa que atraviesa a todos.
-func bullet(kind: StringName, at: Vector2, dir: float, speed: float, r: float, damage: float, hits: int = 1) -> void:
+func bullet(kind: StringName, at: Vector2, dir: float, speed: float, r: float, damage: float, hits: int = 1) -> Sim.Shot:
 	var s := Sim.Shot.new()
 	s.kind = kind
 	s.pos = at
+	s.from = at
 	s.vel = Vector2(cos(dir) * speed, sin(dir) * speed * Geo.FLAT)
 	s.r = r
 	s.damage = damage
 	s.hits = hits
 	s.pierce = hits == 0
 	shots.append(s)
+	return s
 
 
 ## Borra los disparos rivales; con un radio, solo los que están dentro.
-func _drop_enemy_shots(at: Vector2 = Vector2.ZERO, r: float = INF) -> void:
+func drop_enemy_shots(at: Vector2 = Vector2.ZERO, r: float = INF) -> void:
 	var kept: Array[Sim.Shot] = []
 	for s: Sim.Shot in shots:
 		if s.kind != &"enemy" or Geo.dist(s.pos, at) > r:
@@ -1632,6 +1573,11 @@ func _update_shots(dt: float) -> void:
 
 
 func _move_shot(s: Sim.Shot, dt: float) -> bool:
+	s.life -= dt
+	if s.life <= 0.0:
+		return false
+	if s.homing:
+		_steer(s, dt)
 	s.pos += s.vel * dt
 	for p: Sim.Prop in props:
 		if Geo.dist(s.pos, p.pos) >= p.r + minf(5.0, s.r):
@@ -1661,19 +1607,69 @@ func _shot_hits(s: Sim.Shot) -> bool:
 		var dir: float = atan2(s.vel.y / Geo.FLAT, s.vel.x)
 		if s.kind == &"special":
 			hit(e, s.damage, &"special")
-			_stop_once(&"special", SPECIAL_STOP)
-			_on_special(e)
+			stop_once(&"special", SPECIAL_STOP)
+			on_special(e)
 			shove(e, dir, 120.0, false)
 		else:
-			hit(e, s.damage, &"attack")
-			_on_attack(e)
+			hit(e, s.damage * (1.0 + s.far_power * minf(1.0, Geo.dist(s.from, e.pos) / Arsenal.FAR)), &"attack")
+			on_attack(e)
 			if has(&"contrapeso_attack"):
 				shove(e, dir, 150.0, false)
+			if s.blast > 0.0:
+				event(&"boom", e.pos, 42.0)
+				blast(e.pos, 42.0, s.blast, &"blast")
+				s.blast = 0.0
+			if s.bounces > 0 and _bounce(s, e):
+				return true
 		if not s.pierce:
 			s.hits -= 1
 			if s.hits <= 0:
 				return false
 	return true
+
+
+## El disparo salta al rival más cercano que aún no ha tocado. Devuelve si lo encontró.
+func _bounce(s: Sim.Shot, from: Foe) -> bool:
+	var next: Foe = null
+	var best: float = 170.0
+	for e: Foe in enemies:
+		var d: float = Geo.dist(from.pos, e.pos)
+		if e.hp > 0 and not s.touched.has(e) and d < best:
+			best = d
+			next = e
+	if not next:
+		return false
+	s.damage *= s.bounce_power if s.bounces == 2 else 1.0   # el recorte se aplica una vez
+	s.bounces -= 1
+	s.pos = from.pos
+	s.vel = _toward(from.pos, next.pos, _speed_of(s))
+	event(&"spark", from.pos, 5.0)
+	return true
+
+
+## Módulo Guiado: gira poco a poco hacia el rival más cercano que tenga delante.
+func _steer(s: Sim.Shot, dt: float) -> void:
+	var dir: float = atan2(s.vel.y / Geo.FLAT, s.vel.x)
+	var best: float = 180.0
+	var turn: float = 0.0
+	for e: Foe in enemies:
+		var d: float = Geo.dist(s.pos, e.pos)
+		var off: float = Geo.turn(dir, Geo.angle(s.pos, e.pos))
+		if e.hp > 0 and not s.touched.has(e) and d < best and absf(off) < 1.1:
+			best = d
+			turn = off
+	dir += clampf(turn, -dt * 5.0, dt * 5.0)
+	var speed: float = _speed_of(s)
+	s.vel = Vector2(cos(dir) * speed, sin(dir) * speed * Geo.FLAT)
+
+
+func _speed_of(s: Sim.Shot) -> float:
+	return Vector2(s.vel.x, s.vel.y / Geo.FLAT).length()
+
+
+func _toward(from: Vector2, to: Vector2, speed: float) -> Vector2:
+	var dir: float = Geo.angle(from, to)
+	return Vector2(cos(dir) * speed, sin(dir) * speed * Geo.FLAT)
 
 
 func _update_fires(dt: float) -> void:

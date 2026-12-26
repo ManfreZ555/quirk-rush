@@ -36,6 +36,8 @@ var style: StringName = &"punos"
 var oath: Dictionary[StringName, int] = {}   ## Juramento de Héroe: condición → rango.
 var oath_record: int = 0          ## Más puntos de juramento con los que has ganado.
 var charm: StringName = &""       ## Amuleto; vacío si no llevas.
+var techniques: Dictionary[String, int] = {}       ## Técnicas conseguidas: id → rango.
+var technique_of: Dictionary[String, String] = {}  ## Técnica elegida en cada estilo; sin entrada, la de siempre.
 var support_falls: int = 0        ## Derrotas con el Modo Apoyo activado.
 var met: PackedStringArray = []
 var runs: int = 0
@@ -57,6 +59,15 @@ func level_of(upgrade: StringName) -> int:
 	return levels.get(String(upgrade), 0)
 
 
+func technique_rank(id: StringName) -> int:
+	return techniques.get(String(id), 0)
+
+
+## Técnica elegida para un estilo; vacío si pelea como siempre.
+func technique_for(p_style: StringName) -> StringName:
+	return StringName(technique_of.get(String(p_style), ""))
+
+
 ## Parte del daño que perdona el Modo Apoyo, esté o no activado.
 func support_power() -> float:
 	return minf(SUPPORT_MAX, SUPPORT_START + SUPPORT_STEP * support_falls)
@@ -67,7 +78,7 @@ func to_dict() -> Dictionary:
 	for key: StringName in Options.KEYS:
 		opts[String(key)] = options.get(key)
 	return {
-		"version": VERSION, "cores": cores, "levels": levels, "style": String(style), "oath": Oath.write(oath), "oath_record": oath_record, "charm": String(charm), "support_falls": support_falls, "met": met,
+		"version": VERSION, "cores": cores, "levels": levels, "style": String(style), "oath": Oath.write(oath), "oath_record": oath_record, "charm": String(charm), "techniques": techniques, "technique_of": technique_of, "support_falls": support_falls, "met": met,
 		"runs": runs, "wins": wins, "best": best, "fans": fans, "costume": String(costume), "ally": String(ally), "prisma": prisma_unlocked,
 		"missions": missions.map(func(m: Mission) -> Array: return [String(m.id), m.count]), "recent_missions": recent_missions, "missions_done": missions_done,
 		"tips_seen": tips_seen, "run": run, "options": opts,
@@ -89,6 +100,7 @@ static func from_dict(d: Dictionary) -> Progress:
 	if d.get("levels") is Dictionary:
 		for u: UpgradeData in catalog.upgrades:
 			p.levels[String(u.id)] = clampi(int((d["levels"] as Dictionary).get(String(u.id), 0)), 0, u.costs.size())
+	p._read_techniques(d)
 	p._read_choices(d)
 	if d.get("missions") is Array:
 		for m: Variant in d["missions"]:
@@ -112,6 +124,17 @@ func _read_oath(d: Dictionary) -> void:
 	oath_record = mini(oath_record, Oath.max_points())
 	if wins == 0:   # se desbloquea al vencer al Titán
 		oath = {}
+
+
+func _read_techniques(d: Dictionary) -> void:
+	var ranks: Dictionary = d["techniques"] if d.get("techniques") is Dictionary else {}
+	var chosen: Dictionary = d["technique_of"] if d.get("technique_of") is Dictionary else {}
+	for t: TechniqueData in GameData.catalog.techniques:
+		var rank: Variant = ranks.get(String(t.id))
+		if (rank is float or rank is int) and int(rank) > 0:
+			techniques[String(t.id)] = mini(int(rank), t.max_rank())
+			if str(chosen.get(String(t.style), "")) == String(t.id):
+				technique_of[String(t.style)] = String(t.id)
 
 
 func _read_choices(d: Dictionary) -> void:

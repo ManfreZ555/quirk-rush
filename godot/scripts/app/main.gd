@@ -170,6 +170,7 @@ func _start(saved: Dictionary = {}) -> void:
 	if not resumed:
 		var p: Progress = Save.data
 		_run = Run.create(p.style, p.levels, p.oath, p.met, p.ally, null, p.charm)
+		_run.equip(p.technique_for(p.style), p.technique_rank(p.technique_for(p.style)))
 		p.run = {}
 		Save.store()
 	_apply_support()
@@ -216,7 +217,7 @@ func _on_picked(index: int) -> void:
 	if index >= offer.choices.size():
 		return
 	var c: Sim.Choice = offer.choices[index]
-	var tone: Color = GameData.catalog.boon_color(c.boon) if c.boon else OfferScreen.MODULE_COLOR if c.module else OfferScreen.SHOP_COLOR
+	var tone: Color = GameData.catalog.boon_color(c.boon) if c.boon else OfferScreen.MODULE_COLOR if c.module else GameData.catalog.dealer.color if c.deal else OfferScreen.SHOP_COLOR
 	if not _run.choose(index):
 		_offer.refuse(index)
 		Sound.play(&"no")

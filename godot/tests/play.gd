@@ -1,6 +1,6 @@
 extends SceneTree
 ## Partidas completas en el juego de verdad: menús, cartas, planos, guardado y final.
-##   godot --path godot --headless --fixed-fps 60 -s tests/play.gd -- [estilo] [partidas] [semilla]
+##   godot --path godot --headless --fixed-fps 60 -s tests/play.gd -- [estilo] [partidas] [semilla] [técnica]
 
 const SECONDS_LIMIT: float = 700.0
 const VIEW_NAMES: PackedStringArray = ["HOME", "BASE", "HELP", "OPTIONS", "PLAYING", "OFFER", "PAUSE", "END"]
@@ -33,6 +33,10 @@ func _begin() -> void:
 	var progress: Progress = save.data
 	progress.style = style
 	progress.prisma_unlocked = true
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.size() > 3:
+		progress.techniques[args[3]] = 3
+		progress.technique_of[String(style)] = args[3]
 	game = (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	await process_frame

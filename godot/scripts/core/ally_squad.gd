@@ -5,7 +5,7 @@ extends RefCounted
 
 static func call_ally(run: Run) -> void:
 	var h: Hero = run.hero
-	if run.call_wait > 0.0 or run.helper or run.stage != &"fight" or run.enemies.is_empty():
+	if run.call_wait > 0.0 or run.helper or run.stage != &"fight" or run.enemies.is_empty() or run.price(&"silencio"):
 		run.event(&"denied", h.pos, 0.0, 0, h.pos).src = &"ally"
 		return
 	var side: int = -1 if h.pos.x > 320.0 else 1

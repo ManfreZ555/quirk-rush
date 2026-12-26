@@ -16,7 +16,7 @@ static var _ramps: Dictionary[StringName, PackedColorArray] = {
 	&"contrapeso": hexes("ffffff ecd4ff c58bff 7a45c9 3b1f66"), &"prisma": hexes("ffffff ffe2f8 ff8be0 b04fc0 4b1f66"),
 	&"limite": hexes("ffffff d9fff6 7dffe0 19a9ff 1f3f8f"), &"red": hexes("fffbe8 ffc9b0 ff5b62 c9194e 5c1236"),
 	&"gold": hexes("ffffff fff3b0 ffd034 d98a1c 6e3a12"), &"tinta": hexes("8f8bb0 4c4968 312e4a 1c1a30 0d0c22"),
-	&"viento": hexes("ffffff fff6e2 bfe6ff 6fb4e6 2a5f9c"),
+	&"trueque": hexes("ffffff f0ffc2 c6ff5a 6fae1e 2c4f16"), &"viento": hexes("ffffff fff6e2 bfe6ff 6fb4e6 2a5f9c"),
 }
 static var icons: Texture2D = load("res://assets/sprites/icons.png")
 static var portraits: Texture2D = load("res://assets/sprites/portraits.png")

@@ -23,6 +23,11 @@ const SLOT_NAMES: Dictionary[String, String] = {"attack": "Ataque", "special": "
 @export var costumes: Array[CostumeData] = []
 @export var vows: Array[VowData] = []
 @export var charms: Array[CharmData] = []
+@export var techniques: Array[TechniqueData] = []
+## Trueque no da dones: por eso no está entre los mentores.
+@export var dealer: MentorData
+@export var prices: Array[ClauseData] = []
+@export var gifts: Array[ClauseData] = []
 
 var _index: Dictionary[StringName, Dictionary] = {}
 
@@ -74,6 +79,22 @@ func vow(id: StringName) -> VowData:
 
 func charm(id: StringName) -> CharmData:
 	return _find(&"charm", charms, id)
+
+
+func technique(id: StringName) -> TechniqueData:
+	return _find(&"technique", techniques, id)
+
+
+func techniques_of(style_id: StringName) -> Array[TechniqueData]:
+	return techniques.filter(func(t: TechniqueData) -> bool: return t.style == style_id)
+
+
+func price(id: StringName) -> ClauseData:
+	return _find(&"price", prices, id)
+
+
+func gift(id: StringName) -> ClauseData:
+	return _find(&"gift", gifts, id)
 
 
 ## Color de un don: el de su mentor, o el de las sinergias.

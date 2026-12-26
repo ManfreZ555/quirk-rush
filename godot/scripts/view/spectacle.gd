@@ -27,11 +27,11 @@ func react(e: Sim.Event) -> void:
 	var from_hero: Vector2 = e.pos - run.hero.pos
 	var away: float = from_hero.angle()
 	match e.kind:
-		&"swing", &"lance", &"punch", &"shoot", &"special", &"dash", &"shock", &"ult": _react_hero(e)
+		&"swing", &"lance", &"punch", &"shoot", &"special", &"charge", &"dash", &"shock", &"ult": _react_hero(e)
 		&"hit": _hit(e, away)
 		&"death": _death(e, away)
-		&"hurt", &"heal", &"coin", &"core", &"ready", &"revive", &"over", &"overoff", &"control", &"strain", &"overtime", &"denied", &"dodge", &"counter", &"rank", &"perfect": _react_status(e)
-		&"strike", &"boom", &"zap", &"chain", &"beam", &"slam", &"quake", &"shatter", &"ice", &"frost", &"pull", &"spike", &"spark": _react_impact(e, away)
+		&"hurt", &"heal", &"coin", &"core", &"ready", &"revive", &"over", &"overoff", &"control", &"strain", &"overtime", &"toll", &"settled", &"denied", &"dodge", &"counter", &"rank", &"perfect": _react_status(e)
+		&"strike", &"boom", &"zap", &"chain", &"beam", &"slam", &"quake", &"shatter", &"ice", &"frost", &"steam", &"pull", &"spike", &"spark": _react_impact(e, away)
 		&"assist", &"gale", &"halo", &"splat", &"stasis": _react_ally(e)
 		_: _react_scene(e)
 
@@ -84,11 +84,16 @@ func _react_hero(e: Sim.Event) -> void:
 			effects.star(p + Vector2(u.x * 24.0, -16.0 + u.y * 18.0), 27, ramp, toward, 0.18)
 			dust.burst(16, p + Vector2(u.x * 16.0, 0.0), 15, 260, ramp, 50.0, toward, 1.1)
 			dust.smoke(4, p, 2, 12)
-		&"dash":
-			var ramp: PackedColorArray = ramp_for("dash")
-			dust.smoke(5, p, 2, 13)
-			_view(run.hero).squash(-5.0)
-			for i: int in 7:
+		&"dash", &"charge":
+			var strong: bool = e.kind == &"charge"
+			var ramp: PackedColorArray = ramp_for("special" if strong else "dash")
+			dust.smoke(9 if strong else 5, p, 2, 13)
+			_view(run.hero).squash(-7.0 if strong else -5.0)
+			if strong:
+				shaken.emit(2.6, 0.012)
+				effects.star(p + Vector2(u.x * 10.0, -16.0 + u.y * 10.0), 27, ramp, toward, 0.18)
+				dust.burst(16, p, 15, 260, ramp, 50.0, toward, 0.7)
+			for i: int in (14 if strong else 7):
 				var at := Vector2(p.x + randf_range(-6.0, 6.0), p.y - randf_range(6.0, 34.0))
 				effects.add(&"streak", randf_range(0.2, 0.32), at, randf_range(26.0, 60.0), ramp[1 + i % 2]).dir = toward
 		&"shock":
@@ -246,6 +251,14 @@ func _react_status(e: Sim.Event) -> void:
 			captions.say("¡TIEMPO!  −%d" % e.n, p + Vector2(0, -44), Color("ff5b74"), 17, Vector2(0, -60))
 			dust.burst(5, p, 16, 110, Palette.ramp(&"red").slice(0, 4))
 			shaken.emit(1.6, 0.0)
+		&"toll": captions.say("−%d" % e.n, p + Vector2(0, -42), GameData.catalog.dealer.color, 15, Vector2(randf_range(-17.0, 17.0), -60))
+		&"settled":
+			var tone: Color = GameData.catalog.dealer.color
+			captions.shout("¡TRATO CUMPLIDO!", p + Vector2(0, -64), Color("5f9c14"), 21, true)
+			captions.say(e.text, p + Vector2(0, -36), tone, 19, Vector2(0, -20), 2.0)
+			effects.rings(p, 110, 24, Palette.ramp(&"trueque"), 3, 8, 2, 0.6, 0.08)
+			effects.add(&"pillar", 0.7, p, 0, tone)
+			dust.burst(22, p, 10, 220, Palette.ramp(&"trueque"), 190.0, INF, 1.2, 0.7)
 		&"denied": captions.say(_denied_text(e.src), p + Vector2(0, -44), Color("8fb4ff"), 14, Vector2(0, -74))
 		&"dodge":
 			captions.shout("¡ESQUIVA PERFECTA!", p + Vector2(0, -58), Color("1489d6"), 19, true)
@@ -268,6 +281,8 @@ func _react_status(e: Sim.Event) -> void:
 
 func _denied_text(src: StringName) -> String:
 	if src == &"ally":
+		if run.price(&"silencio"):
+			return "SIN COBERTURA"
 		return "YA ESTÁ AQUÍ" if run.helper else "EN CAMINO" if run.call_wait > 0.0 else "AHORA NO"
 	return "AGOTADO" if run.hero.strain > 0.0 else "SIN ENERGÍA"
 
@@ -325,6 +340,13 @@ func _react_impact(e: Sim.Event, away: float) -> void:
 		&"frost":
 			for i: int in 16:
 				dust.bits(1, p.lerp(e.to, i / 15.0) + Vector2(randf_range(-11.0, 11.0), randf_range(-6.0, 6.0)), 1, 8, 70, Palette.ramp(&"nevada"), 2.4, 260.0, 0.6)
+		&"steam":
+			effects.ring(p, r, Color.WHITE, 5, 0.34)
+			effects.lamp(p, 120, Color("ffd9c0"), 0.35)
+			dust.smoke(16, p, 10, r * 0.6, "ffffff d3f3ff ffc9b0", 0.7, 46.0)
+			dust.burst(12, p, 14, 210, Palette.ramp(&"nevada"), 150.0)
+			captions.shout("¡FSSS!", p + Vector2(0, -56), Color("e0663c"), 19)
+			shaken.emit(3.0, 0.0)
 		&"pull": effects.add(&"suck", 0.3, p, r)
 		&"spike":
 			var ramp: PackedColorArray = Palette.ramp(&"contrapeso") if e.foe_side else Palette.ramp(&"prisma") if run.guest and run.guest.mode == &"assist" else ramp_for("attack")
