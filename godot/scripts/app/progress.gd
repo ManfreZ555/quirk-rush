@@ -17,8 +17,9 @@ class Options:
 	var muted: bool = false
 	var fullscreen: bool = false
 	var support: bool = false        ## Modo Apoyo.
+	var rich: bool = true            ## Resplandor, reflejos y ondas de choque.
 
-	const KEYS: Array[StringName] = [&"music", &"effects", &"shake", &"flashes", &"cutins", &"rumble", &"muted", &"fullscreen", &"support"]
+	const KEYS: Array[StringName] = [&"music", &"effects", &"shake", &"flashes", &"cutins", &"rumble", &"muted", &"fullscreen", &"support", &"rich"]
 
 
 class Mission:

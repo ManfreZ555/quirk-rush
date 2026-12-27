@@ -14,12 +14,29 @@
 [ext_resource type="Script" path="res://scripts/view/spectacle.gd" id="12"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/zone_0.webp" id="20"]
 [ext_resource type="Shader" path="res://shaders/darkness.gdshader" id="21"]
+[ext_resource type="Shader" path="res://shaders/backdrop.gdshader" id="22"]
+[ext_resource type="Shader" path="res://shaders/screen.gdshader" id="23"]
+[ext_resource type="Shader" path="res://shaders/bloom.gdshader" id="24"]
+[ext_resource type="Shader" path="res://shaders/mirror.gdshader" id="25"]
+[ext_resource type="Script" path="res://scripts/view/mirror.gd" id="26"]
 
 [sub_resource type="CanvasItemMaterial" id="premult"]
 blend_mode = 4
 
 [sub_resource type="CanvasItemMaterial" id="add"]
 blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="backdrop"]
+shader = ExtResource("22")
+
+[sub_resource type="ShaderMaterial" id="glass"]
+shader = ExtResource("23")
+
+[sub_resource type="ShaderMaterial" id="bloom"]
+shader = ExtResource("24")
+
+[sub_resource type="ShaderMaterial" id="mirror"]
+shader = ExtResource("25")
 
 [sub_resource type="ShaderMaterial" id="shade"]
 shader = ExtResource("21")
@@ -65,20 +82,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Backdrop" type="TextureRect" parent="Field"]
-unique_name_in_owner = true
-texture_filter = 2
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = ExtResource("20")
-expand_mode = 1
-
 [node name="Screen" type="SubViewportContainer" parent="Field"]
+unique_name_in_owner = true
 texture_filter = 1
-material = SubResource("premult")
+material = SubResource("glass")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -88,7 +95,7 @@ stretch = true
 stretch_shrink = 2
 
 [node name="World" type="SubViewport" parent="Field/Screen"]
-transparent_bg = true
+unique_name_in_owner = true
 handle_input_locally = false
 canvas_item_default_texture_filter = 0
 size = Vector2i(640, 360)
@@ -121,6 +128,12 @@ color = Color(0, 0, 0, 1)
 
 [node name="LampMap" type="Node2D" parent="Field/Screen/World/LampView"]
 material = SubResource("add")
+
+[node name="Backdrop" type="Sprite2D" parent="Field/Screen/World"]
+unique_name_in_owner = true
+material = SubResource("backdrop")
+texture = ExtResource("20")
+centered = false
 
 [node name="Ambience" type="Node2D" parent="Field/Screen/World"]
 unique_name_in_owner = true
@@ -160,6 +173,11 @@ glow = SubResource("glow")
 unique_name_in_owner = true
 script = ExtResource("7")
 role = 0
+
+[node name="Mirror" type="CanvasGroup" parent="Field/Screen/World"]
+unique_name_in_owner = true
+material = SubResource("mirror")
+script = ExtResource("26")
 
 [node name="Shadows" type="Node2D" parent="Field/Screen/World"]
 unique_name_in_owner = true
@@ -208,6 +226,32 @@ unique_name_in_owner = true
 z_index = 8
 script = ExtResource("7")
 role = 4
+
+[node name="BloomView" type="SubViewport" parent="Field"]
+unique_name_in_owner = true
+disable_3d = true
+handle_input_locally = false
+size = Vector2i(160, 90)
+render_target_update_mode = 4
+
+[node name="BloomSource" type="TextureRect" parent="Field/BloomView"]
+unique_name_in_owner = true
+texture_filter = 2
+material = SubResource("bloom")
+offset_right = 160.0
+offset_bottom = 90.0
+expand_mode = 1
+
+[node name="Bloom" type="TextureRect" parent="Field"]
+unique_name_in_owner = true
+texture_filter = 2
+material = SubResource("add")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
 
 [node name="Spectacle" type="Node" parent="." node_paths=PackedStringArray("dust", "decals", "captions")]
 unique_name_in_owner = true

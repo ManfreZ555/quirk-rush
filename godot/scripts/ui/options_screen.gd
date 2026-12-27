@@ -2,7 +2,7 @@ class_name OptionsScreen
 extends Screen
 ## Volumen, temblor, destellos y demás. Cada cambio se aplica y se guarda al momento.
 
-const NAMES: Array[Array] = [["music", "Música"], ["effects", "Efectos de sonido"], ["shake", "Temblor de cámara"], ["flashes", "Destellos en blanco"], ["cutins", "Planos de la definitiva"], ["rumble", "Vibración"], ["fullscreen", "Pantalla completa"], ["support", "Modo Apoyo"]]
+const NAMES: Array[Array] = [["music", "Música"], ["effects", "Efectos de sonido"], ["shake", "Temblor de cámara"], ["flashes", "Destellos en blanco"], ["rich", "Resplandor y reflejos"], ["cutins", "Planos de la definitiva"], ["rumble", "Vibración"], ["fullscreen", "Pantalla completa"], ["support", "Modo Apoyo"]]
 const STEP: float = 0.25
 const ROW: PackedScene = preload("res://scenes/ui/row_button.tscn")
 

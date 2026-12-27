@@ -1,10 +1,11 @@
 class_name ShadowLayer
 extends Node2D
-## Sombras de los personajes, sus reflejos en el suelo mojado y el anillo del héroe.
+## Sombras de los personajes y el anillo del héroe.
 
 var run: Run = null
 var views: Dictionary[Actor, ActorView] = {}
 var clock: float = 0.0
+var glints: bool = false   ## Destello en los charcos, cuando no hay reflejos de verdad.
 
 
 func _draw() -> void:
@@ -12,7 +13,7 @@ func _draw() -> void:
 		return
 	for a: Actor in views:
 		var v: ActorView = views[a]
-		if run.zone == 1:   # charcos: un destello alargado bajo cada uno
+		if glints:
 			var shine: Color = v.tone() if a is Hero else Palette.RED
 			for i: int in 3:
 				Pix.box(self, Color(shine, 0.16 - i * 0.04), a.pos.x - 5.0 + i * 2.0 + roundf(sin(clock * 5.0 + i)), a.pos.y + 3.0 + i * 6.0, 10.0 - i * 3.0, 5)

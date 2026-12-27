@@ -15,7 +15,7 @@ func _draw() -> void:
 	if not effects:
 		return
 	for f: Effects.Fx in effects.list:
-		if f.age < f.wait or f.kind == &"lamp" or Effects.ON_FLOOR.has(f.kind) != on_floor:
+		if f.age < f.wait or Effects.UNSEEN.has(f.kind) or Effects.ON_FLOOR.has(f.kind) != on_floor:
 			continue
 		_paint(f, f.progress())
 

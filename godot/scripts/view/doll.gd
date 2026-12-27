@@ -9,6 +9,8 @@ const ALLY_MOVES: Dictionary[StringName, StringName] = {&"cometa": &"cast", &"fa
 const CONFETTI: Array[Color] = [Color("ffd034"), Color("19ffdc"), Color("ff5b74"), Color("c58bff")]
 
 @export var foot := Vector2(0.5, 0.9)    ## Dónde pisa, de 0 a 1.
+@export var place: Texture2D             ## Escenario del que se recorta el fondo. Opcional.
+@export var place_at := Vector2.ZERO     ## Esquina del recorte.
 
 var _mood: Mood = Mood.IDLE
 var _stage := Run.new()                  ## Partida vacía: solo da contexto a la pose.
@@ -28,6 +30,11 @@ var _effects := Effects.new()
 func _ready() -> void:
 	_back.draw.connect(_draw_back)
 	_front.effects = _effects
+	if place:
+		var back: Sprite2D = %Place
+		back.texture = place
+		back.region_rect = Rect2(place_at, Vector2(_world.size))
+		back.show()
 
 
 func _exit_tree() -> void:

@@ -26,6 +26,7 @@ class Fx:
 	func progress() -> float:
 		return clampf((age - wait) / life, 0.0, 1.0)
 
+const UNSEEN: Array[StringName] = [&"lamp", &"wave"]   ## No se dibujan: los usa la arena.
 const ON_FLOOR: Array[StringName] = [&"ring", &"disc", &"suck"]
 
 var list: Array[Fx] = []
@@ -62,6 +63,11 @@ func star(pos: Vector2, r: float, ramp: PackedColorArray, spin: float, life: flo
 
 func lamp(pos: Vector2, r: float, color: Color, life: float) -> void:
 	add(&"lamp", life, pos, r, color)
+
+
+## Onda de choque: dobla la imagen a su paso.
+func wave(pos: Vector2, r: float, force: float, life: float) -> void:
+	add(&"wave", life, pos, r).width = force
 
 
 func advance(dt: float) -> void:

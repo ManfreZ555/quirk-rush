@@ -7,17 +7,23 @@ signal boss_landed
 
 const ACTOR_VIEW: PackedScene = preload("res://scenes/arena/actor_view.tscn")
 const GHOST_VIEW: PackedScene = preload("res://scenes/arena/ghost_view.tscn")
-const BACKDROPS: Array[Texture2D] = [preload("res://assets/backgrounds/zone_0.webp"), preload("res://assets/backgrounds/zone_1.webp"), preload("res://assets/backgrounds/zone_2.webp"), preload("res://assets/backgrounds/zone_3.webp")]
-const DARKNESS: PackedFloat64Array = [0.24, 0.4, 0.36, 0.2]
 const GHOSTS: int = 40
+const WAVES: int = 4   ## Ondas de choque a la vez.
 
 ## Ajustes que llegan desde las opciones.
 var shake_scale: float = 1.0
 var allow_flashes: bool = true
 var costume: StringName = &"cenit"
+## Resplandor, reflejos y ondas de choque. Apagado, el juego pide menos al equipo.
+var rich: bool = true:
+	set(value):
+		rich = value
+		if is_node_ready():
+			_apply_rich()
 
 var _run: Run = null
 var _room: int = -1
+var _scenery: Scenery = Scenery.of(0)
 var _clock: float = 0.0
 var _effects := Effects.new()
 var _views: Dictionary[Actor, ActorView] = {}
@@ -30,6 +36,8 @@ var _zoom: float = 0.0
 var _flash: float = 0.0
 var _flash_color := Color.WHITE
 var _dark: float = 0.0
+var _storm: float = 0.0
+var _storm_wait: float = 3.0
 var _cheer: float = 0.0
 var _ended: float = 0.0
 var _panel_time: float = 0.0
@@ -37,7 +45,11 @@ var _panel_rest: float = 0.0
 var _panel_foe: Actor = null
 
 @onready var _field: Control = %Field
-@onready var _backdrop: TextureRect = %Backdrop
+@onready var _backdrop: Sprite2D = %Backdrop
+@onready var _screen: SubViewportContainer = %Screen
+@onready var _bloom_view: SubViewport = %BloomView
+@onready var _bloom_source: TextureRect = %BloomSource
+@onready var _bloom: TextureRect = %Bloom
 @onready var _ambience: Ambience = %Ambience
 @onready var _decal_view: SubViewport = %DecalView
 @onready var _decals: Decals = %Decals
@@ -49,6 +61,7 @@ var _panel_foe: Actor = null
 @onready var _lights: Lights = %Lights
 @onready var _stasis: Veil = %Stasis
 @onready var _panel: Veil = %Panel
+@onready var _mirror: Mirror = %Mirror
 @onready var _shadows: ShadowLayer = %Shadows
 @onready var _trail: Node2D = %Trail
 @onready var _actors: Node2D = %Actors
@@ -65,6 +78,9 @@ var _panel_foe: Actor = null
 func _ready() -> void:
 	_decal_sprite.texture = _decal_view.get_texture()
 	_shade.texture = _lamp_view.get_texture()
+	_bloom_source.texture = %World.get_texture()
+	_bloom.texture = _bloom_view.get_texture()
+	_apply_rich()
 	_floor_fx.effects = _effects
 	_over_fx.effects = _effects
 	_spectacle.effects = _effects
@@ -116,6 +132,7 @@ func sync(events: Array[Sim.Event], real_dt: float) -> void:
 		_spectacle.react(e)
 	_update_camera(real_dt)
 	_update_ambience(dt, real_dt)
+	_update_scenery(dt)
 	_update_trail(dt, stopped)
 	_auras(dt)
 	_light(dt)
@@ -128,7 +145,12 @@ func sync(events: Array[Sim.Event], real_dt: float) -> void:
 
 func _enter_room() -> void:
 	_room = _run.room
-	_backdrop.texture = BACKDROPS[_run.zone]
+	_scenery = Scenery.of(_run.zone)
+	_backdrop.texture = _scenery.backdrop
+	var ink: ShaderMaterial = _backdrop.material as ShaderMaterial
+	ink.set_shader_parameter(&"ripple", _scenery.ripple)
+	ink.set_shader_parameter(&"pulse", _scenery.pulse)
+	_storm = 0.0
 	_ambience.zone = _run.zone
 	_effects.clear()
 	_captions.clear()
@@ -268,10 +290,51 @@ func _update_ambience(dt: float, real_dt: float) -> void:
 				_dust.ember(Vector2(randf() * 640.0, randf_range(60.0, 350.0) if summit else randf_range(76.0, 106.0)), 0, randf_range(16.0, 36.0), randf_range(1.6, 3.0), randf_range(8.0, 22.0), true)
 
 
+## Fondo vivo, rayos, reflejos y ondas de choque.
+func _update_scenery(dt: float) -> void:
+	_storm = maxf(0.0, _storm - dt * 2.6)
+	if _run.zone == 2:
+		_storm_wait -= dt
+		if _storm_wait <= 0.0:
+			_storm_wait = randf_range(4.5, 9.5)
+			_storm = 1.0 if allow_flashes else 0.25
+	_ambience.storm = _storm
+	var ink: ShaderMaterial = _backdrop.material as ShaderMaterial
+	ink.set_shader_parameter(&"clock", _clock)
+	ink.set_shader_parameter(&"storm", _storm * _storm)
+	ink.set_shader_parameter(&"blink", _scenery.blink if allow_flashes else 0.0)
+	if not rich:
+		return
+	_mirror.sync(_views, _scenery, _clock)
+	var waves := PackedVector4Array()
+	for f: Effects.Fx in _effects.list:
+		if f.kind == &"wave" and waves.size() < WAVES:
+			var k: float = f.progress()
+			waves.append(Vector4(f.pos.x, f.pos.y, f.r * Pix.ease_out(k), f.width * (1.0 - k) * shake_scale))
+	var glass: ShaderMaterial = _screen.material as ShaderMaterial
+	glass.set_shader_parameter(&"wave_count", waves.size())
+	if not waves.is_empty():
+		waves.resize(WAVES)
+		glass.set_shader_parameter(&"waves", waves)
+	glass.set_shader_parameter(&"split", clampf((_shake - 3.0) * 0.3, 0.0, 1.6))
+	_bloom.self_modulate.a = 0.7 * (1.0 - minf(0.7, _flash))
+
+
+func _apply_rich() -> void:
+	_bloom.visible = rich
+	_bloom_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if rich else SubViewport.UPDATE_DISABLED
+	_mirror.visible = false
+	var glass: ShaderMaterial = _screen.material as ShaderMaterial
+	glass.set_shader_parameter(&"wave_count", 0)
+	glass.set_shader_parameter(&"split", 0.0)
+
+
 func _light(dt: float) -> void:
 	var h: Hero = _run.hero
 	var up := Vector2(0, -6)
 	_lights.start_frame()
+	for b: Scenery.Bulb in _scenery.bulbs:
+		_lights.add(b.pos, b.r, b.color, 0.44 + (0.22 * sin(_clock * b.beat + b.pos.x) if b.beat else 0.0))
 	_lights.add(h.pos + up, 150 if h.charge >= 100.0 else 118, Color("7dffe0") if h.over else Palette.GOLD if h.charge >= 100.0 else _views[h].tone(), 0.95)
 	if h.over:
 		_lights.add(h.pos + up, randf_range(190.0, 220.0), Color("19a9ff"), 0.7)
@@ -305,7 +368,7 @@ func _light(dt: float) -> void:
 		if f.kind == &"lamp":
 			_lights.add(f.pos, f.r, f.color, 1.0 - f.progress())
 	_lights.finish_frame()
-	var dark: float = DARKNESS[_run.zone]
+	var dark: float = _scenery.darkness - _storm * 0.12
 	if h.pose and h.pose.id == &"ult":
 		dark += 0.34
 	if _run.enemies.any(func(e: Foe) -> bool: return e.raged):
@@ -343,6 +406,7 @@ func _paint_layers() -> void:
 	_floor_fx.hero_pos = _run.hero.pos
 	_over_fx.hero_pos = _run.hero.pos
 	_shadows.clock = _clock
+	_shadows.glints = _run.zone == 1 and not rich
 	_shots.clock = _clock
 	_shots.attack_ramp = _spectacle.ramp_for("attack")
 	_shots.special_ramp = _spectacle.ramp_for("special")

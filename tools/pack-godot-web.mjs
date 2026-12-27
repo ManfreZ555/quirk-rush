@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 
-const [from = "godot/build/web", to = "Quirk-Rush_v0.8.0.html"] = process.argv.slice(2);
+const [from = "godot/build/web", to = "Quirk-Rush_v0.9.0.html"] = process.argv.slice(2);
 const read = name => readFileSync(join(from, name));
 const LOADED = /\.(wasm|pck)$|worklet\.js$/;   // lo que el motor pide por su cuenta al arrancar
 

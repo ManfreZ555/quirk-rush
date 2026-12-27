@@ -8,6 +8,8 @@ Inspirado en los animes de academias de héroes y en los roguelites de acción, 
 
 ![Combate contra Prisma en la versión de Godot](docs/godot.png)
 
+![Lluvia y reflejos en el Distrito Neón](docs/barrio.png)
+
 ## Compañeros de clase
 
 ![Cometa, Farol, Tinta y Tictac](docs/aliados.png)
@@ -44,9 +46,9 @@ Trueque puede esperarte en la sala 3 o en la 6, detrás de una puerta con dos fl
 
 ## Jugar
 
-Descarga `Quirk-Rush_v0.8.0.html` y ábrelo en un navegador de escritorio reciente. Es un solo archivo de 15 MB y funciona sin conexión.
+Descarga `Quirk-Rush_v0.9.0.html` y ábrelo en un navegador de escritorio reciente. Es un solo archivo de 12 MB y funciona sin conexión. Si tu equipo va justo, apaga «Resplandor y reflejos» en Opciones.
 
-Para verlo por dentro o crear un ejecutable, abre `godot/project.godot` con Godot 4.8. El progreso de la v0.6.0 y la v0.7.0 se conserva; el de la v0.5.0 no pasa.
+Para verlo por dentro o crear un ejecutable, abre `godot/project.godot` con Godot 4.8. El progreso desde la v0.6.0 se conserva; el de la v0.5.0 no pasa.
 
 | Acción | Teclado y ratón | Mando |
 | --- | --- | --- |
@@ -82,7 +84,7 @@ Desde la v0.6.0 el juego vive en `godot/`. Su [guía](godot/README.md) explica d
 - `src/ui.js`: menús, controles, mando, opciones y guardado. `src/extra.css`: estilos nuevos.
 - `assets/`: tus dos ilustraciones en AVIF, con el mismo aspecto y un peso ocho veces menor.
 - `Quirk-Rush_v0.2.0.html` a `Quirk-Rush_v0.5.0.html`: versiones anteriores, para comparar.
-- `tools/export-godot.mjs`: pasa el arte y el sonido de esta versión a `godot/assets/`. Después ejecuta `tools/make-trueque.py`, que añade el retrato de Trueque.
+- `tools/export-godot.mjs`: pasa el arte y el sonido de esta versión a `godot/assets/`. Después ejecuta `tools/make-trueque.py`, que añade el retrato de Trueque, y `tools/make-arenas.py`, que repone los escenarios.
 - `original/Quirk-Rush_v0.1.0.html`: la primera versión. Aporta el logo, la música, los efectos y las fuentes.
 
 Con Node instalado, desde la carpeta del proyecto:

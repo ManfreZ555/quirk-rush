@@ -100,6 +100,7 @@ func _react_hero(e: Sim.Event) -> void:
 			var ramp: PackedColorArray = ramp_for("shock")
 			effects.rings(p, e.r, e.r * 0.16, [ramp[0], ramp[2], ramp[3]], 3, 8, 2, 0.42, 0.05)
 			effects.lamp(p, e.r * 1.7, ramp[2], 0.4)
+			effects.wave(p, e.r * 1.5, 7.0, 0.42)
 			dust.smoke(14, p, 2, 40)
 			dust.burst(22, p, 4, 300, ramp, 120.0)
 			decals.crack(p + Vector2(run.hero.facing * 11.0, 0.0), 40)
@@ -120,6 +121,7 @@ func _ultimate(e: Sim.Event) -> void:
 	effects.add(&"ult", 0.95, e.pos, e.r)
 	effects.rings(e.pos, e.r, e.r * 0.14, gold, 4, 12, 2, 0.6, 0.07)
 	effects.lamp(e.pos, 420, Color("ffd034"), 0.8)
+	effects.wave(e.pos, e.r * 1.3, 13.0, 0.75)
 	dust.burst(40, e.pos, 10, 420, gold, 220.0, INF, 1.2, 0.8)
 	decals.crack(e.pos, 90)
 	shaken.emit(9.0, 0.07)
@@ -176,6 +178,8 @@ func _boom(at: Vector2, z: float, size: float, blast: StringName, on_floor: bool
 	f.flip = randf() < 0.5
 	effects.lamp(at, size * 2.6, ramp[2], 0.4)
 	dust.burst(roundi(size / 3.0), at, z, size * 4.4, ramp.slice(0, 4), 170.0, INF, 1.2, randf_range(0.5, 0.8))
+	if size > 24.0:
+		effects.wave(at, size * 2.2, minf(9.0, size * 0.14), 0.4)
 	if on_floor:
 		effects.ring(at, size * 1.25, ramp[1], 5, 0.34)
 		decals.scorch(at, size * 0.55)
@@ -229,6 +233,7 @@ func _react_status(e: Sim.Event) -> void:
 			effects.add(&"focus", 0.42, p + Vector2(0, -20), 0, Color("d9fff6"))
 			effects.add(&"pillar", 0.5, p, 0, Color("7dffe0"))
 			effects.rings(p, e.r * 1.5, e.r * 0.3, limit, 3, 6, 1, 0.4, 0.05)
+			effects.wave(p, e.r * 2.2, 7.0, 0.45)
 			decals.crack(p, 46)
 			dust.burst(22, p, 8, 240, limit, 190.0, INF, 1.2, 0.6)
 			shaken.emit(4.0, 0.03)
@@ -238,6 +243,7 @@ func _react_status(e: Sim.Event) -> void:
 			effects.add(&"focus", 0.36, p + Vector2(0, -20), 0, Color("fff3b0"))
 			effects.rings(p, e.r, e.r * 0.18, gold, 3, 9, 2, 0.45, 0.05)
 			effects.lamp(p, 260, Color("ffd034"), 0.5)
+			effects.wave(p, e.r * 1.6, 9.0, 0.5)
 			dust.burst(26, p, 10, 330, gold, 150.0, INF, 1.2, 0.6)
 			shaken.emit(5.0, 0.03)
 		&"strain":
@@ -263,6 +269,7 @@ func _react_status(e: Sim.Event) -> void:
 		&"dodge":
 			captions.shout("¡ESQUIVA PERFECTA!", p + Vector2(0, -58), Color("1489d6"), 19, true)
 			effects.ring(p, 80, Color("d9fff6"), 3, 0.5)
+			effects.wave(p, 110, 4.0, 0.4)
 			effects.add(&"focus", 0.3, p + Vector2(0, -20), 0, Color("8fdcff"))
 			shaken.emit(1.0, 0.025)
 		&"counter":
@@ -301,6 +308,7 @@ func _react_impact(e: Sim.Event, away: float) -> void:
 			dust.burst(roundi(r / 5.0), p, 2, r * 3.4, Palette.ramp(&"red"), 110.0)
 			if r > 50.0:
 				decals.crack(p, r * 0.7)
+				effects.wave(p, r * 1.7, 5.0, 0.36)
 				shaken.emit(3.2, 0.0)
 		&"boom":
 			_boom(p + Vector2(0, -e.lift * 0.1), 10.0 + e.lift, r * 0.82, &"fogon", e.lift == 0.0)
@@ -329,6 +337,7 @@ func _react_impact(e: Sim.Event, away: float) -> void:
 			shaken.emit(3.6, 0.0)
 		&"quake":
 			effects.ring(p, r, Color("ecd4ff"), 6, 0.34)
+			effects.wave(p, r * 1.5, 6.0, 0.4)
 			dust.smoke(9, p, 1, r * 0.6)
 			decals.crack(p, r * 0.7)
 			shaken.emit(4.0, 0.0)
@@ -412,6 +421,7 @@ func _react_scene(e: Sim.Event) -> void:
 			_boom(p + Vector2(-24, -4), 46, 54, &"fogon", false)
 			_boom(p + Vector2(26, 4), 22, 58, &"red", false)
 			effects.rings(p, 230, 50, gold, 3, 11, 3, 0.8, 0.08)
+			effects.wave(p, 330, 14.0, 0.9)
 			dust.coins(26, p)
 			flashed.emit(1.0, Color.WHITE)
 			shaken.emit(9.0, 0.09)
@@ -425,6 +435,7 @@ func _react_scene(e: Sim.Event) -> void:
 			paneled.emit(p + Vector2(0, -25), e.who)
 			captions.say("¡EN SERIO!" if duel else "¡FASE 2!", p + Vector2(0, -66 if duel else -88), Color("ff8795"), 28, Vector2(0, -26), 1.4)
 			effects.rings(p, 280, 40, Palette.ramp(&"red"), 4, 10, 2, 0.7, 0.09)
+			effects.wave(p, 330, 10.0, 0.8)
 			dust.burst(34, p, 30, 330, Palette.ramp(&"red"), 200.0, INF, 1.2, 0.8)
 			decals.crack(p, 110)
 			flashed.emit(0.42, Color("ff2d4a"))

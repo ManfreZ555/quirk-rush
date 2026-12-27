@@ -342,6 +342,7 @@ func _apply_options() -> void:
 	var o: Progress.Options = Save.data.options
 	_arena.shake_scale = o.shake
 	_arena.allow_flashes = o.flashes
+	_arena.rich = o.rich
 	_apply_support()
 	_sound_button.icon = Palette.icon(&"mute" if o.muted else &"sound")
 	var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if o.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED

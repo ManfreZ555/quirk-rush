@@ -587,6 +587,7 @@ func _progress_round_trip() -> void:
 	p.costume = &"brasa"
 	p.options.music = 0.25
 	p.options.shake = 0.0
+	p.options.rich = false
 	p.options.support = true
 	p.support_falls = 4
 	p.wins = 1
@@ -597,7 +598,8 @@ func _progress_round_trip() -> void:
 	p.missions[0].count = 2
 	var back: Progress = Progress.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
 	_check(back.cores == 33 and back.level_of(&"vida") == 2 and back.costume == &"brasa", "núcleos, mejoras y traje")
-	_check(is_equal_approx(back.options.music, 0.25) and is_zero_approx(back.options.shake) and back.options.support, "opciones")
+	_check(is_equal_approx(back.options.music, 0.25) and is_zero_approx(back.options.shake) and back.options.support and not back.options.rich, "opciones")
+	_check(Progress.from_dict({"options": {"shake": 0.5}}).options.rich, "resplandor activo en partidas anteriores")
 	_check(back.oath == p.oath and back.oath_record == 5 and back.charm == &"vale" and back.support_falls == 4, "juramento, amuleto y Modo Apoyo")
 	_check(back.missions.size() == 3 and back.missions[0].count == 2 and back.missions[0].id == p.missions[0].id, "misiones")
 
