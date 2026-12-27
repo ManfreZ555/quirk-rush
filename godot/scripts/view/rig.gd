@@ -6,7 +6,7 @@ var actor: Actor
 var pose: BodyPose = null       ## Solo los personajes con brazos y piernas.
 var skin: StringName
 var suit: StringName = &"cenit"
-var variant: String = ""        ## "", "_elite" o "_ice"
+var variant: String = ""        ## "", "_elite", "_ice" o, en el Titán, "_furia"
 var time: float = 0.0
 var charge: float = 0.0         ## Cuánto dura aún el gesto de ataque de un robot.
 var walking: bool = false

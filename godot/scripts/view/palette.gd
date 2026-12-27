@@ -40,7 +40,7 @@ static func ramp(id: StringName) -> PackedColorArray:
 	return _ramps[id]
 
 
-## Hoja de piezas de un traje. `variant`: "" normal, "_elite" o "_ice".
+## Hoja de piezas de un traje. `variant`: "" normal, "_elite", "_ice" o "_furia".
 static func suit_sheet(suit: StringName, variant: String) -> Texture2D:
 	var key: String = String(suit) + variant
 	if not _suits.has(key):

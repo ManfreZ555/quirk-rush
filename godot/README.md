@@ -18,7 +18,8 @@ La primera vez saldrán unos errores rojos sobre las fuentes y `theme.tres`: el 
 | Luces, reflejos y fondo de cada zona | `scripts/view/scenery.gd` y, para lo que se mueve, `scripts/view/ambience.gd` |
 | Ondas de choque, charcos, rayos y resplandor | `shaders/` |
 | Los escenarios | `art/arenas/` y `tools/make-arenas.py` |
-| Sprites, música y efectos de sonido | `assets/` |
+| Sprites | `art/sprites/`, con Aseprite ([guía](../art/sprites/README.md)) |
+| Música y efectos de sonido | `assets/audio/` |
 
 ## Cómo está organizado
 
@@ -51,7 +52,7 @@ Están preparados Web, Windows y Linux en `export_presets.cfg`; el editor te ped
 ```sh
 mkdir -p godot/build/web
 godot --path godot --headless --export-release Web
-node tools/pack-godot-web.mjs godot/build/web Quirk-Rush_v0.9.0.html
+node tools/pack-godot-web.mjs godot/build/web Quirk-Rush_v0.9.1.html
 ```
 
 Con la plantilla oficial el HTML ocupa unos 21 MB. El publicado ocupa 12 MB porque usa un motor recortado, el mismo que lleva dentro el de la v0.6.0.

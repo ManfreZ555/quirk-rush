@@ -340,6 +340,8 @@ func _light(dt: float) -> void:
 		_lights.add(h.pos + up, randf_range(190.0, 220.0), Color("19a9ff"), 0.7)
 	for e: Foe in _run.enemies:
 		_lights.add(e.pos + up, 150 if e.kind == &"boss" else 62, Color("7fd6ff") if e.frozen > 0.0 else Color("ff7f3f") if e.burn_t > 0.0 else Color("c58bff") if e.elite else Palette.RED, 0.7)
+		if e.raged and e.kind == &"boss" and e.frozen <= 0.0:
+			_lights.add(e.pos + Vector2(0, -34), 104, Color("ff8a3c"), 0.5 + 0.14 * sin(_clock * 11.4))
 	for c: Sim.Civil in _run.civils:
 		if c.state != &"gone":
 			_lights.add(c.pos + up, 74, Color("7dffb0"), 0.7)

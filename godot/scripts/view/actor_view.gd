@@ -96,7 +96,7 @@ func sync(run: Run, dt: float, time: float) -> void:
 	_rig.time = 0.0 if actor.frozen > 0.0 else time
 	_rig.walking = actor.moving and actor.frozen <= 0.0
 	_rig.charge = actor.attack
-	_rig.variant = "_ice" if actor.frozen > 0.0 else "_elite" if actor.elite else ""
+	_rig.variant = _variant(time)
 	var o := Transforms.new()
 	if _rigged:
 		_pose_person(run, dt, time, o)
@@ -121,6 +121,15 @@ func sync(run: Run, dt: float, time: float) -> void:
 		var hang: float = (s.tail_up - _rig.pose.body.y) * o.scale.y
 		_scarf.update(position + Vector2(o.lean * s.tail_up + (3.0 - s.tail_back) * actor.facing, -height - hang), actor.facing, _speed.x, minf(0.05, dt), time)
 		_cloth.queue_redraw()
+
+
+## Qué hoja de colores le toca. En la segunda fase, las grietas del Titán laten.
+func _variant(time: float) -> String:
+	if actor.frozen > 0.0:
+		return "_ice"
+	if actor.raged and actor.kind == &"boss":
+		return "_furia_b" if fmod(time, 0.55) < 0.2 else "_furia"
+	return "_elite" if actor.elite else ""
 
 
 class Transforms:
@@ -225,7 +234,7 @@ func _paint(run: Run, time: float, tell: float) -> void:
 		wash = wash.blend(Color("17132e", 0.5))
 	if actor.burn_t > 0.0:
 		wash = wash.blend(Color("ff7f3f", 0.2 + sin(time * 26.0) * 0.1))
-	if actor.raged and (actor.boss or actor.kind == &"rival"):
+	if actor.raged and actor.kind == &"rival":   # el Titán ya tiene sus grietas
 		wash = wash.blend(Color("ff2d4a", 0.13 + sin(time * 9.0) * 0.08))
 	if flash > 0.0:
 		wash = wash.blend(Color(Palette.PAPER, minf(1.0, flash)))
